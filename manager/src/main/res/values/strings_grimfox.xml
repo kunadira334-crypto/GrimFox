@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grim_overview">Overview</string>
+    <string name="grim_quick_actions">Quick actions</string>
+    <string name="grim_service_status">Service status</string>
+    <string name="grim_uptime">Uptime</string>
+    <string name="grim_version_short">Version</string>
+    <string name="grim_activation">Activation</string>
+    <string name="grim_activation_desc">Root, wireless, TCP, PC or OTG</string>
+    <string name="grim_terminal_desc">Run shell commands with elevated access</string>
+    <string name="grim_settings_tagline">Precision control. Root-level power.</string>
+</resources>

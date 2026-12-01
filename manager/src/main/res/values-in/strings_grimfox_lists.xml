@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grim_fig_apps">Aplikasi</string>
+    <string name="grim_fig_allowed">Diizinkan</string>
+    <string name="grim_fig_modules">Modul</string>
+    <string name="grim_fig_enabled">Aktif</string>
+    <string name="grim_fig_updates">Pembaruan</string>
+</resources>

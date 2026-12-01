@@ -1,0 +1,5 @@
+APK: GrimFox_v3.2.4_32400-release.apk
+applicationId: com.grimfox.manager
+version: 3.2.4 (32400)
+old-identity strings in APK: 0
+native libraries in APK: 34

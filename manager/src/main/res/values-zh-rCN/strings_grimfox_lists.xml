@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grim_fig_apps">应用</string>
+    <string name="grim_fig_allowed">已允许</string>
+    <string name="grim_fig_modules">模块</string>
+    <string name="grim_fig_enabled">已启用</string>
+    <string name="grim_fig_updates">更新</string>
+</resources>

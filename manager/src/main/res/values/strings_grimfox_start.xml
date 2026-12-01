@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grim_start_title">Get started</string>
+    <string name="grim_start_root">Root</string>
+    <string name="grim_start_root_desc">Full access through su</string>
+    <string name="grim_start_wireless">Wireless debugging</string>
+    <string name="grim_start_wireless_desc">No cable needed, Android 11+</string>
+    <string name="grim_start_pc">Computer or OTG</string>
+    <string name="grim_start_pc_desc">Through adb from another device</string>
+</resources>

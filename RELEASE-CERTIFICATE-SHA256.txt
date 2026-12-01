@@ -1,0 +1,12 @@
+GrimFox release certificate SHA-256
+D0:D9:D2:A0:D3:69:2D:75:D0:7D:99:80:65:5A:E2:E2:3A:95:74:A7:D2:9E:54:A2:15:BE:5C:05:D9:C3:3A:66
+RSA 4096; key alias: grimfox
+DN: CN=GrimFox Release, O=GrimFox
+SHA-1: 3E:CA:A7:AD:42:3D:ED:93:2C:EE:FC:D8:C1:FD:FD:9B:35:EF:F4:51
+
+Generated 2026-12-01 for the independent GrimFox 3.2.4 (32400) build.
+This is a NEW key: the private key of GrimFox 3.2.3 (SHA-256
+8da76dbbc763fa15fb8b26046f7ce8bbc83a70cac8401bc64791521448422f42) was not part of
+the delivered package and is not recoverable here. Keep using this certificate for
+every future GrimFox release, and back up GrimFox-signing/GrimFox-release.p12 together
+with signing.properties. Without it, a new release cannot update this installation.

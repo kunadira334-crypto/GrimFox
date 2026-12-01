@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grim_tactical_core" translatable="false">CORE</string>
+    <string name="grim_tactical_apps" translatable="false">APPS</string>
+    <string name="grim_tactical_engine" translatable="false">ENGINE</string>
+    <string name="grim_tactical_all" translatable="false">ALL</string>
+    <string name="grim_tactical_allowed" translatable="false">ALLOWED</string>
+    <string name="grim_tactical_denied" translatable="false">DENIED</string>
+    <string name="grim_tactical_root" translatable="false">ROOT</string>
+    <string name="grim_tactical_wireless" translatable="false">WIRELESS</string>
+    <string name="grim_tactical_otg" translatable="false">OTG</string>
+    <string name="grim_tactical_exec" translatable="false">EXEC</string>
+    <string name="grim_tactical_install" translatable="false">INSTALL</string>
+    <string name="grim_tactical_back">Back</string>
+    <string name="grim_tactical_clear_search">Clear search</string>
+    <string name="grim_tactical_settings">Settings</string>
+    <string name="grim_tactical_console">Open console</string>
+    <string name="grim_tactical_console_inactive">Activate the service to open the shell</string>
+    <string name="grim_tactical_device">Device information</string>
+    <string name="grim_tactical_access_count">ACCESS</string>
+    <string name="grim_tactical_module_count">MODULES</string>
+    <string name="grim_tactical_unavailable">Activate GrimFox to manage access and modules.</string>
+    <string name="grim_tactical_theme_presets">Display mode</string>
+    <string name="grim_tactical_image_failed">The image could not be opened. Try another image.</string>
+    <string name="grim_tactical_dynamic_requires">Requires Android 12 or newer</string>
+    <string name="grim_tactical_accent_option">Select accent %1$s</string>
+    <string name="grim_tactical_app_options">Options for %1$s</string>
+    <string name="grim_tactical_module_details">Module details</string>
+    <string name="grim_tactical_zip_hint">Select a .zip file to install</string>
+    <string name="grim_tactical_inactive">Inactive</string>
+    <string name="grim_tactical_local_module">LOCAL MODULE</string>
+    <string name="grim_tactical_no_results">No matching results</string>
+    <string name="grim_tactical_access_grid">Permission grid</string>
+    <string name="grim_tactical_applied">Selected</string>
+    <string name="grim_tactical_active">Active</string>
+    <string name="grim_tactical_appearance">Appearance</string>
+    <string name="grim_tactical_status_active">ACTIVE</string>
+    <string name="grim_tactical_status_offline">OFFLINE</string>
+    <string name="grim_tactical_service_linked">SERVICE CONNECTED</string>
+    <string name="grim_tactical_service_offline">SERVICE OFFLINE</string>
+    <string name="grim_tactical_theme_system">Follow System</string>
+    <string name="grim_tactical_theme_dark">Dark Theme</string>
+    <string name="grim_tactical_theme_light">Light Theme</string>
+</resources>

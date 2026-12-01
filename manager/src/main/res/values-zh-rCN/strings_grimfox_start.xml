@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grim_start_title">快速开始</string>
+    <string name="grim_start_root">Root</string>
+    <string name="grim_start_root_desc">通过 su 获得完整权限</string>
+    <string name="grim_start_wireless">无线调试</string>
+    <string name="grim_start_wireless_desc">无需数据线，Android 11+</string>
+    <string name="grim_start_pc">电脑或 OTG</string>
+    <string name="grim_start_pc_desc">从另一台设备通过 adb</string>
+</resources>

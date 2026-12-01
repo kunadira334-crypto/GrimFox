@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.GrimFox" parent="android:Theme.Material.NoActionBar">
+        <!-- Primary brand color. -->
+        <item name="colorPrimary">@color/orange</item>
+        <item name="android:windowBackground">@color/grim_obsidian</item>
+        <item name="android:colorAccent">@color/orange</item>
+    </style>
+
+    <style name="Theme.GrimFox.WebUI" parent="Theme.GrimFox" />
+</resources>

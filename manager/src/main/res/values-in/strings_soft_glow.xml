@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grim_about_body">Manajer lingkungan Android. Root, ADB, modul, dan terminal dalam satu antarmuka GrimFox.</string>
+    <string name="grim_update_not_configured">Pembaruan otomatis nonaktif sampai repositori rilis GrimFox dikonfigurasi.</string>
+    <string name="grim_update_own_repo">Pembaruan hanya memakai repositori GrimFox yang dikonfigurasi.</string>
+    <string name="grim_project_source">Source GrimFox</string>
+    <string name="grim_legal_notice">Lisensi dan notis komponen pihak ketiga disertakan dalam aset aplikasi serta paket source.</string>
+    <string name="grim_wireless_guide_title">GrimFox · Debugging Nirkabel</string>
+    <string name="grim_wireless_guide_body">Memerlukan Android 11 atau lebih baru.\n\n1. Hubungkan ponsel ke jaringan Wi-Fi tepercaya.\n2. Buka Opsi pengembang dan aktifkan Debugging nirkabel.\n3. Di GrimFox, izinkan notifikasi lalu pilih Mulai pairing. Gunakan kode pairing yang ditampilkan Android.\n4. Kembali ke GrimFox dan tunggu sampai status layanan aktif.\n\nNama menu bergantung pada perangkat. Pairing tidak menjamin semua izin privileged tersedia; sebagian ROM membatasinya. Nonaktifkan debugging jika tidak diperlukan lagi.</string>
+    <string name="grim_permission_guide_title">GrimFox · Izin tambahan</string>
+    <string name="grim_permission_guide_body">Sebagian perangkat membatasi ADB meskipun pairing berhasil.\n\nJika tersedia, periksa USB debugging (pengaturan keamanan) di Opsi pengembang, lalu hubungkan ulang atau aktifkan kembali layanan. Pada perangkat terkelola, administrator dapat memblokir izin yang diperlukan.\n\nAktifkan hanya pengaturan yang Anda pahami. GrimFox tidak dapat melewati kebijakan perangkat. Jika ROM tetap menolak, gunakan metode aktivasi yang didukung atau periksa dokumentasi perangkat.</string>
+</resources>

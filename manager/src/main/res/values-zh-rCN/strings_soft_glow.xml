@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grim_about_body">Android 环境管理器。通过 GrimFox 统一管理 Root、ADB、模块与终端。</string>
+    <string name="grim_update_not_configured">配置 GrimFox 发布仓库之前，自动更新处于关闭状态。</string>
+    <string name="grim_update_own_repo">更新仅使用已配置的 GrimFox 仓库。</string>
+    <string name="grim_project_source">GrimFox 源代码</string>
+    <string name="grim_legal_notice">应用资源与源代码包中附有第三方组件的许可证及声明。</string>
+    <string name="grim_wireless_guide_title">GrimFox · 无线调试</string>
+    <string name="grim_wireless_guide_body">需要 Android 11 或更新版本。\n\n1. 连接可信的 Wi-Fi 网络。\n2. 打开开发者选项并启用无线调试。\n3. 在 GrimFox 中允许通知并选择开始配对，输入 Android 显示的配对码。\n4. 返回 GrimFox 并等待服务激活。\n\n不同设备的菜单名称可能不同。配对成功并不代表所有特权权限均可用。部分系统存在额外限制；不再需要调试时请关闭。</string>
+    <string name="grim_permission_guide_title">GrimFox · 额外权限</string>
+    <string name="grim_permission_guide_body">某些设备在配对后仍会限制 ADB。\n\n如果设备提供 USB 调试（安全设置）选项，请在开发者选项中检查，然后重新连接或激活服务。受管理设备的管理员可能会阻止所需权限。\n\n仅启用您理解的设置。GrimFox 无法绕过设备策略。如果系统继续拒绝访问，请使用支持的激活方式或参考设备文档。</string>
+</resources>

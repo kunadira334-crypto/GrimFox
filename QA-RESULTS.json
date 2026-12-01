@@ -1,0 +1,24 @@
+{
+  "project": "GrimFox \u2014 Soft Glow (independent build)",
+  "version_name": "3.2.4",
+  "version_code": 32400,
+  "application_id": "com.grimfox.manager",
+  "apk": {
+    "file": "GrimFox_v3.2.4_32400-release.apk",
+    "bytes": 10089065,
+    "sha256": "ab7c83c726b1cda6f641aa73915b25a11462d37d6cbe026e9e4762d3aedc904f",
+    "build_type": "release",
+    "debuggable": null
+  },
+  "independence": {
+    "audit_findings": [],
+    "clean": true,
+    "reference_apk": "/tmp/ax/GrimFox_v3.2.3_32300-release.apk"
+  },
+  "tests": {
+    "tests": 52,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+}

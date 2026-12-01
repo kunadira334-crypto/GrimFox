@@ -1,0 +1,17 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=GrimFox Release, O=GrimFox
+Signer #1 certificate SHA-256 digest: d0d9d2a0d3692d75d07d9980655ae2e23a9574a7d29e54a215be5c05d9c33a66
+Signer #1 certificate SHA-1 digest: 3ecaa7ad423ded932ceefcd8c1fdfd9b35eff451
+Signer #1 certificate MD5 digest: 2cc33673eed3548fa33d853117885955
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 4096
+Signer #1 public key SHA-256 digest: 02d45365dffe4f91dead1e8c869d86ce91898e4d613f2ee211ccbc4a396891e6
+Signer #1 public key SHA-1 digest: ab83d427e7ddba0b51ec7bcecd41a55c356541d4
+Signer #1 public key MD5 digest: 62816bc0d92c29878c9e7393bb3b5865

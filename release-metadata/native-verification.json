@@ -1,0 +1,210 @@
+[
+  {
+    "file": "manager/src/main/jniLibs/arm64-v8a/libadb.so",
+    "sha256": "c0213935080147f0508c5a168c81bb76255c4ee49abf62194e42176528ebf4f0",
+    "bytes": 89696,
+    "format": "ELF",
+    "machine": "AArch64",
+    "dependencies": [
+      "liblog.so",
+      "libdl.so",
+      "libm.so",
+      "libc.so"
+    ]
+  },
+  {
+    "file": "manager/src/main/jniLibs/arm64-v8a/libgrimfox.so",
+    "sha256": "2131e357b0b65475703860436f5a02ddce8dca945b3e0bff9942ef370bd71d09",
+    "bytes": 237304,
+    "format": "ELF",
+    "machine": "AArch64",
+    "dependencies": [
+      "liblog.so",
+      "libdl.so",
+      "libm.so",
+      "libc.so"
+    ]
+  },
+  {
+    "file": "manager/src/main/jniLibs/arm64-v8a/libgrimsh.so",
+    "sha256": "51de70d209fc99d90ecb0d25afcd6031e22450c1e730c3a5d8032a73b2fd6b9f",
+    "bytes": 16320,
+    "format": "ELF",
+    "machine": "AArch64",
+    "dependencies": [
+      "liblog.so",
+      "libdl.so",
+      "libm.so",
+      "libc.so"
+    ]
+  },
+  {
+    "file": "manager/src/main/jniLibs/arm64-v8a/libgrimsh_host.so",
+    "sha256": "72ea1711b73b521316f26e2a1039632a5f5b23f0e671a0b90451b68b611174a9",
+    "bytes": 231560,
+    "format": "ELF",
+    "machine": "AArch64",
+    "dependencies": [
+      "liblog.so",
+      "libdl.so",
+      "libm.so",
+      "libc.so"
+    ]
+  },
+  {
+    "file": "manager/src/main/jniLibs/armeabi-v7a/libadb.so",
+    "sha256": "87c9f2909ab5d230c02a5eafd0b3073c6c276e7853b9d1200854bfaaa21e7206",
+    "bytes": 62100,
+    "format": "ELF",
+    "machine": "ARM",
+    "dependencies": [
+      "liblog.so",
+      "libdl.so",
+      "libm.so",
+      "libc.so"
+    ]
+  },
+  {
+    "file": "manager/src/main/jniLibs/armeabi-v7a/libgrimfox.so",
+    "sha256": "6e07760b3f2bbf2ac1f44bad05b6d6c8557b80d3bfeb3f4ce7d6cd3c1b15f91f",
+    "bytes": 139860,
+    "format": "ELF",
+    "machine": "ARM",
+    "dependencies": [
+      "liblog.so",
+      "libdl.so",
+      "libm.so",
+      "libc.so"
+    ]
+  },
+  {
+    "file": "manager/src/main/jniLibs/armeabi-v7a/libgrimsh.so",
+    "sha256": "2544385e0a7a58587f05b9150146b859b7e8bdf551976b6224c5b18f4645039d",
+    "bytes": 13288,
+    "format": "ELF",
+    "machine": "ARM",
+    "dependencies": [
+      "liblog.so",
+      "libdl.so",
+      "libm.so",
+      "libc.so"
+    ]
+  },
+  {
+    "file": "manager/src/main/jniLibs/armeabi-v7a/libgrimsh_host.so",
+    "sha256": "06b580d7af67261986e0dc62d6904b515ae9376388a1dc5ea1d8beb6d4de0942",
+    "bytes": 136504,
+    "format": "ELF",
+    "machine": "ARM",
+    "dependencies": [
+      "liblog.so",
+      "libdl.so",
+      "libm.so",
+      "libc.so"
+    ]
+  },
+  {
+    "file": "manager/src/main/jniLibs/x86/libadb.so",
+    "sha256": "7fff0b88b68ef6788b792053abb866d22345c5a3be3b8753403c5197edf03160",
+    "bytes": 109956,
+    "format": "ELF",
+    "machine": "Intel 80386",
+    "dependencies": [
+      "liblog.so",
+      "libdl.so",
+      "libm.so",
+      "libc.so"
+    ]
+  },
+  {
+    "file": "manager/src/main/jniLibs/x86/libgrimfox.so",
+    "sha256": "a8df8d0485991932d751efd15768762450ff260fd2d750486d348704be165afa",
+    "bytes": 202304,
+    "format": "ELF",
+    "machine": "Intel 80386",
+    "dependencies": [
+      "liblog.so",
+      "libdl.so",
+      "libm.so",
+      "libc.so"
+    ]
+  },
+  {
+    "file": "manager/src/main/jniLibs/x86/libgrimsh.so",
+    "sha256": "abbd1900f6fc41b504452b13f5cad3861cc96f2fa48b45dc584ee418a86ef438",
+    "bytes": 13452,
+    "format": "ELF",
+    "machine": "Intel 80386",
+    "dependencies": [
+      "liblog.so",
+      "libdl.so",
+      "libm.so",
+      "libc.so"
+    ]
+  },
+  {
+    "file": "manager/src/main/jniLibs/x86/libgrimsh_host.so",
+    "sha256": "f4cb9e9756d01da59cce830727aeb44154221bb51793223708dfe1496beb288a",
+    "bytes": 196388,
+    "format": "ELF",
+    "machine": "Intel 80386",
+    "dependencies": [
+      "liblog.so",
+      "libdl.so",
+      "libm.so",
+      "libc.so"
+    ]
+  },
+  {
+    "file": "manager/src/main/jniLibs/x86_64/libadb.so",
+    "sha256": "40b6ab14d4ca0220540dab8426745c6af3dfcb1281e85e180bc07246cc70439f",
+    "bytes": 137384,
+    "format": "ELF",
+    "machine": "Advanced Micro Devices X86-64",
+    "dependencies": [
+      "liblog.so",
+      "libdl.so",
+      "libm.so",
+      "libc.so"
+    ]
+  },
+  {
+    "file": "manager/src/main/jniLibs/x86_64/libgrimfox.so",
+    "sha256": "aeca91cb0651d576ec9c6360b47eb6d527675fa9a122fe1582c6eda3b97d0876",
+    "bytes": 235712,
+    "format": "ELF",
+    "machine": "Advanced Micro Devices X86-64",
+    "dependencies": [
+      "liblog.so",
+      "libdl.so",
+      "libm.so",
+      "libc.so"
+    ]
+  },
+  {
+    "file": "manager/src/main/jniLibs/x86_64/libgrimsh.so",
+    "sha256": "afc73a7a573ec4b396facb6614e7dc667987b7266af314f448d0056f37f552e9",
+    "bytes": 15880,
+    "format": "ELF",
+    "machine": "Advanced Micro Devices X86-64",
+    "dependencies": [
+      "liblog.so",
+      "libdl.so",
+      "libm.so",
+      "libc.so"
+    ]
+  },
+  {
+    "file": "manager/src/main/jniLibs/x86_64/libgrimsh_host.so",
+    "sha256": "92fa49d2e791f525cfd26f7e999d25512d546a673b5dc6476a44cc516cdd43f2",
+    "bytes": 229768,
+    "format": "ELF",
+    "machine": "Advanced Micro Devices X86-64",
+    "dependencies": [
+      "liblog.so",
+      "libdl.so",
+      "libm.so",
+      "libc.so"
+    ]
+  }
+]

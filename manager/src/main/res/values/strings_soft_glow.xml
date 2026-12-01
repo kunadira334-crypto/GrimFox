@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grim_about_body">Android environment manager. Root, ADB, modules and terminal in one GrimFox interface.</string>
+    <string name="grim_update_not_configured">Automatic updates are off until a GrimFox release repository is configured.</string>
+    <string name="grim_update_own_repo">Updates use the configured GrimFox repository only.</string>
+    <string name="grim_project_source">GrimFox source</string>
+    <string name="grim_legal_notice">Third-party licenses and notices are included in the application assets and source package.</string>
+    <string name="grim_wireless_guide_title">GrimFox · Wireless Debugging</string>
+    <string name="grim_wireless_guide_body">Requires Android 11 or newer.\n\n1. Connect the phone to a trusted Wi-Fi network.\n2. Open Developer options and enable Wireless debugging.\n3. In GrimFox, allow notifications and choose Start pairing. Use the pairing code shown by Android.\n4. Return to GrimFox and wait for the service status to become active.\n\nMenu names depend on the device. Pairing does not guarantee all privileged permissions; some ROMs impose extra restrictions. Disable debugging when it is no longer needed.</string>
+    <string name="grim_permission_guide_title">GrimFox · Additional permissions</string>
+    <string name="grim_permission_guide_body">Some devices restrict ADB even after successful pairing.\n\nIf your device offers USB debugging (Security settings), check that option in Developer options, then reconnect or reactivate the service. On managed devices, an administrator may block the required permissions.\n\nOnly enable settings you understand. GrimFox cannot bypass device policy. If the ROM still refuses access, use a supported activation method or consult the device documentation.</string>
+</resources>

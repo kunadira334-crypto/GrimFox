@@ -1,0 +1,13 @@
+# Salin ke local.properties. File tersebut tidak boleh di-commit/dibagikan.
+# Isi lokasi Android SDK milik komputer Anda.
+sdk.dir=/absolute/path/to/Android/Sdk
+
+# Untuk release, tambahkan konfigurasi dari backup PRIVATE signing.properties.
+# Path relatif di bawah dihitung dari root proyek, bukan direktori manager/.
+# Jangan membuat kunci baru untuk setiap update: gunakan kunci rilis 3.2.3 yang sama.
+# Debug selalu memakai Android Debug key. Release tanpa signing.* menjadi unsigned.
+# signing.storeFile=../GrimFox-signing/GrimFox-release.p12
+# signing.storeType=PKCS12
+# signing.keyAlias=grimfox
+# signing.storePassword=RESTORE_FROM_PRIVATE_BACKUP
+# signing.keyPassword=RESTORE_FROM_PRIVATE_BACKUP

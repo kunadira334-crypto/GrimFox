@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- GrimBroker.findManager: the manager is found by its request-access door
+         (GrimfoxApiConstant.server.ACTION_REQUEST_ACCESS), never by a package name. -->
+    <queries>
+        <intent>
+            <action android:name="GrimRuntime.REQUEST_ACCESS" />
+        </intent>
+    </queries>
+
+    <application>
+        <!-- GrimshProvider: the server pushes this app its capability here once GrimFox allows
+             it, and shell service processes hand in their binder; it keeps the app's Context for
+             GrimShellService.bind. Only the server's uids (root, shell) hold the permission. Not
+             direct boot aware: that would start every host app before the first unlock.
+             Authority: GrimfoxApiConstant.server.PROVIDER_AUTHORITY_SUFFIX. -->
+        <provider
+            android:name="com.grimfox.shell.GrimshProvider"
+            android:authorities="${applicationId}.grimfox"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+    </application>
+
+</manifest>

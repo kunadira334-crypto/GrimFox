@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grim_start_title">Mulai cepat</string>
+    <string name="grim_start_root">Root</string>
+    <string name="grim_start_root_desc">Akses penuh melalui su</string>
+    <string name="grim_start_wireless">Debugging nirkabel</string>
+    <string name="grim_start_wireless_desc">Tanpa kabel, Android 11+</string>
+    <string name="grim_start_pc">Komputer atau OTG</string>
+    <string name="grim_start_pc_desc">Melalui adb dari perangkat lain</string>
+</resources>

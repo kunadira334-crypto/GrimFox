@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grim_tactical_back">Kembali</string>
+    <string name="grim_tactical_clear_search">Hapus pencarian</string>
+    <string name="grim_tactical_settings">Pengaturan</string>
+    <string name="grim_tactical_console">Buka konsol</string>
+    <string name="grim_tactical_console_inactive">Aktifkan layanan untuk membuka shell</string>
+    <string name="grim_tactical_device">Informasi perangkat</string>
+    <string name="grim_tactical_access_count">AKSES</string>
+    <string name="grim_tactical_module_count">MODUL</string>
+    <string name="grim_tactical_unavailable">Aktifkan GrimFox untuk mengelola akses dan modul.</string>
+    <string name="grim_tactical_theme_presets">Mode tampilan</string>
+    <string name="grim_tactical_image_failed">Gambar tidak dapat dibuka. Coba gambar lain.</string>
+    <string name="grim_tactical_dynamic_requires">Memerlukan Android 12 atau lebih baru</string>
+    <string name="grim_tactical_accent_option">Pilih warna aksen %1$s</string>
+    <string name="grim_tactical_app_options">Opsi untuk %1$s</string>
+    <string name="grim_tactical_module_details">Detail modul</string>
+    <string name="grim_tactical_zip_hint">Pilih berkas .zip untuk menginstal</string>
+    <string name="grim_tactical_inactive">Nonaktif</string>
+    <string name="grim_tactical_local_module">MODUL LOKAL</string>
+    <string name="grim_tactical_no_results">Tidak ada hasil yang cocok</string>
+    <string name="grim_tactical_access_grid">Grid izin aplikasi</string>
+    <string name="grim_tactical_applied">Dipilih</string>
+    <string name="grim_tactical_active">Aktif</string>
+    <string name="grim_tactical_appearance">Tampilan</string>
+    <string name="grim_tactical_status_active">ACTIVE</string>
+    <string name="grim_tactical_status_offline">OFFLINE</string>
+    <string name="grim_tactical_service_linked">LAYANAN TERHUBUNG</string>
+    <string name="grim_tactical_service_offline">LAYANAN NONAKTIF</string>
+    <string name="grim_tactical_theme_system">Follow System</string>
+    <string name="grim_tactical_theme_dark">Dark Theme</string>
+    <string name="grim_tactical_theme_light">Light Theme</string>
+</resources>

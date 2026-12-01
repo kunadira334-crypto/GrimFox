@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grim_fig_apps">Apps</string>
+    <string name="grim_fig_allowed">Allowed</string>
+    <string name="grim_fig_modules">Modules</string>
+    <string name="grim_fig_enabled">Enabled</string>
+    <string name="grim_fig_updates">Updates</string>
+</resources>
