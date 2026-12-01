@@ -1,5 +1,9 @@
 # GrimFox 3.2.4 · Soft Glow — build independen
 
+[![Rilis](https://img.shields.io/github/v/release/kunadira334-crypto/GrimFox)](https://github.com/kunadira334-crypto/GrimFox/releases/latest)
+[![Lisensi](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+
+
 Aplikasi Android native untuk lingkungan Root/ADB: manajemen akses aplikasi, modul, dan terminal.
 Ini proyek aplikasi yang dapat dibangun, bukan mockup atau WebView pengganti UI.
 
@@ -7,6 +11,24 @@ Ini proyek aplikasi yang dapat dibangun, bukan mockup atau WebView pengganti UI.
 aplikasi asal dari mana kodenya diturunkan (AX Manager / Axeron, `frb.axeron.manager`).
 Keduanya dapat dipasang berdampingan di satu perangkat tanpa saling menimpa, saling merebut binder,
 maupun berebut folder data. Lihat `INDEPENDENCE-REPORT.md` untuk daftar lengkap perubahan.
+
+## Unduh
+
+Rilis terbaru: **[kunadira334-crypto/GrimFox](https://github.com/kunadira334-crypto/GrimFox/releases/latest)**
+
+| Berkas | Keterangan |
+|---|---|
+| `GrimFox_v3.2.4_32400-release.apk` | APK rilis, sudah ditandatangani (v2 + v3) |
+| `GrimFox_v3.2.4_32400-debug.apk` | APK debug |
+| `GrimFox-v3.2.4-Independent-Source.zip` | Source lengkap |
+
+```bash
+adb install GrimFox_v3.2.4_32400-release.apk
+```
+
+Pemeriksaan pembaruan di dalam aplikasi memakai GitHub Release repo ini, jadi
+rilis berikutnya otomatis terdeteksi setelah aset `GrimFox_v<versi>-release.apk`
+diunggah ke release terbaru.
 
 ## Identitas teknis
 
@@ -126,12 +148,12 @@ dipasang berdampingan dengan build 3.2.3, tetapi tidak akan memperbarui build te
 
 ### Update melalui repositori sendiri
 
-`update.githubRepo` sengaja kosong karena pemilik belum menentukan repositori rilis GrimFox. Dalam
-keadaan ini, pemeriksaan update aplikasi **tidak mengirim permintaan** dan tidak kembali ke
-repositori proyek lama. Update modul tetap mengikuti metadata masing-masing modul.
+Repositori rilis GrimFox adalah **`kunadira334-crypto/GrimFox`** dan `update.githubRepo` sudah
+diisi di `grimfox.properties`, sehingga pemeriksaan update aplikasi membaca GitHub Release
+repo tersebut. Update modul tetap mengikuti metadata masing-masing modul.
 
-Isi `owner/repository` milik Anda untuk mengaktifkannya, build ulang, lalu terbitkan APK pada
-GitHub Release repositori tersebut. Nama aset universal yang dikenali:
+Kalau repo ini dipindahkan, ubah `update.githubRepo` lalu build ulang. Nama aset universal
+yang dikenali:
 
 ```
 GrimFox_v3.2.5_32500-release.apk

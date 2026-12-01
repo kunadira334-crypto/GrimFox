@@ -26,17 +26,49 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
+
+      # The runner image already ships an Android SDK; setting the packages up by hand is
+      # more reliable here than the setup-android action, which fails while it tries to
+      # install its own cmdline-tools.
       - name: Android toolchain
         run: |
           chmod +x gradlew tools/*.sh
-          sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "ndk;29.0.14206865"
-          test -e "$ANDROID_SDK_ROOT/platforms/android-37" || ln -s android-37.0 "$ANDROID_SDK_ROOT/platforms/android-37"
+          # Current runner images ship an Android SDK without cmdline-tools on PATH, so
+          # sdkmanager has to be installed before it can install anything else.
+          CMDLINE_TOOLS="$ANDROID_HOME/cmdline-tools/latest"
+          if [ ! -x "$CMDLINE_TOOLS/bin/sdkmanager" ]; then
+            curl -fsSL -o /tmp/cmdline-tools.zip \
+              https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            rm -rf /tmp/cmdline-tools && mkdir -p /tmp/cmdline-tools "$CMDLINE_TOOLS"
+            unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools
+            mv /tmp/cmdline-tools/cmdline-tools/* "$CMDLINE_TOOLS/"
+          fi
+          echo "$CMDLINE_TOOLS/bin" >> "$GITHUB_PATH"
+          export PATH="$CMDLINE_TOOLS/bin:$PATH"
+          sdkmanager --version
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-37.0" \
+            "build-tools;36.0.0" \
+            "ndk;29.0.14206865"
+          test -e "$ANDROID_HOME/platforms/android-37" \
+            || ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          echo "sdk.dir=$ANDROID_HOME" >> local.properties
+
       - name: Unit tests and screenshot comparison
         run: ./tools/check.sh
+
       - name: Release build with R8 (unsigned in CI)
         run: ./tools/build-release.sh
+
+      - name: Independence audit (source + APK)
+        run: |
+          python3 tools/check-branding.py
+          python3 tools/check-branding.py \
+            --apk manager/build/outputs/apk/release/*-release-unsigned.apk
+
       - name: Reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -46,6 +78,7 @@ jobs:
             manager/build/reports
             manager/build/outputs/roborazzi
           if-no-files-found: ignore
+
       - name: Unsigned build and R8 mapping
         uses: actions/upload-artifact@v4
         with:
