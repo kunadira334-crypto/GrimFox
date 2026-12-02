@@ -79,11 +79,28 @@ class ActivateViewModel : ViewModel() {
         private const val REVIVE_BINDER_WAIT_MS = 3_000L
 
         /**
-         * Revive: failures not repeated for this long are forgotten, so the three-failure
-         * limit can't latch auto-revive off for the rest of the session — three failed tries
-         * while the phone was offline must not disable it for the days that follow.
+         * Revive: after repeated failures the next try waits this long — enough not to hammer
+         * a channel that is down, little enough that the card returns to Active on its own
+         * while the phone is still on. Failures never stop the retries for good.
          */
-        private const val REVIVE_FAILURE_FORGET_MS = 5 * 60_000L
+        private const val REVIVE_BACKOFF_MS = 60_000L
+
+        /**
+         * Revive: how long the binder may take to appear after the starter has run. Polled,
+         * not slept, so a server back sooner ends the wait sooner.
+         */
+        private const val REVIVE_BIND_UP_MS = 10_000L
+
+        /**
+         * Heartbeat: how often a live app process re-checks that the server is up. The death
+         * listeners only report what this process happens to see, and a revive that failed
+         * while no adb channel existed (WiFi asleep, adbd not listening after idle) used to
+         * leave the status at "not running" until the user pressed Activate by hand. This
+         * tick retries until the server is back — trySilentRevive throttles itself — so while
+         * the phone is on the status heals alone. After a reboot nothing is running until the
+         * user activates, which is exactly the intended behaviour.
+         */
+        private const val HEARTBEAT_MS = 10_000L
     }
 
     // As grimfoxObserve decides it: an Updating set here is kept through the Disable that a
@@ -356,11 +373,11 @@ class ActivateViewModel : ViewModel() {
         if (!GrimfoxSettings.getAutoRevive()) return false
         val now = SystemClock.uptimeMillis()
         if (consecutiveReviveFailures >= 3) {
-            // Three failures used to disable revive until a Running status reset the counter,
-            // so one stretch without adbd turned auto-revive off for good and every later
-            // death showed "not running". Failures not repeated for a while are forgotten:
-            // the next death gets a fresh three tries.
-            if (now - lastReviveAt < REVIVE_FAILURE_FORGET_MS) return false
+            // Three failures used to silence revive for minutes, which left the card at
+            // "not running" even after the channel came back. Failures only slow the next
+            // try down: wait REVIVE_BACKOFF_MS since the last one, then count from scratch —
+            // while the phone is on, the retrying never ends.
+            if (now - lastReviveAt < REVIVE_BACKOFF_MS) return false
             consecutiveReviveFailures = 0
         }
         if (now - lastReviveAt < 30_000L) return true  // an attempt is already on its way
@@ -392,14 +409,21 @@ class ActivateViewModel : ViewModel() {
                     if (info !is AdbStateInfo.Success) failed = true
                 }
             }
-            delay(6_000)  // the server's bind window
-            if (failed || !Grimfox.pingBinder()) {
-                consecutiveReviveFailures++
-                ActivationLog.error("Couldn't revive the server (${consecutiveReviveFailures}×)")
-                onFailed()
-            } else {
+            // The starter's bind window: poll instead of sleeping through it, so a server
+            // that is back sooner ends the wait sooner, and one that needs longer than the
+            // old fixed six seconds still counts as revived rather than as another failure.
+            val bindDeadline = SystemClock.uptimeMillis() + REVIVE_BIND_UP_MS
+            while (SystemClock.uptimeMillis() < bindDeadline && !Grimfox.pingBinder()) delay(200)
+            if (Grimfox.pingBinder()) {
                 consecutiveReviveFailures = 0
                 ActivationLog.success("Server is back — no activation needed")
+            } else {
+                consecutiveReviveFailures++
+                ActivationLog.error(
+                    "Couldn't revive the server (${consecutiveReviveFailures}×)" +
+                        if (failed) " — starter failed" else ""
+                )
+                onFailed()
             }
         }
         return true
@@ -507,6 +531,31 @@ class ActivateViewModel : ViewModel() {
                 }
             }
         }
+
+        // Heartbeat: while this process lives, keep the server up by itself. See
+        // HEARTBEAT_MS for why this exists: without it, one failed revive left the card on
+        // "not running" until the user acted, even though the phone never rebooted.
+        viewModelScope.launch {
+            while (true) {
+                delay(HEARTBEAT_MS)
+                if (updateJob?.isActive == true) continue
+                val down = when {
+                    activateStatus is ActivateStatus.Disable -> true
+                    activateStatus is ActivateStatus.Running && !Grimfox.pingBinder() -> true
+                    else -> false
+                }
+                if (!down) continue
+                if (!trySilentRevive("heartbeat") { showStopped() }) showStopped()
+            }
+        }
+    }
+
+    /** The card's honest state when nothing runs and no revive attempt is on its way. */
+    private fun showStopped() {
+        if (activateStatus is ActivateStatus.Disable) return
+        activateStatus = ActivateStatus.Disable
+        grimfoxInfo = GrimfoxInfo()
+        setTryToActivate(false)
     }
 
     /**

@@ -13,7 +13,9 @@ kembali sendiri sampai pengguna menekan Aktifkan manual.
 | Perbaikan | Berkas |
 |---|---|
 | Hidupkan otomatis saat *cold start* kini benar-benar jalan. Proses aplikasi yang start ulang tanpa binder menunggu push server sampai 3 detik, lalu melaporkan Nonaktif — status inilah yang memicu revive diam-diam. Sebelumnya flow tidak pernah mengirim status apa pun, jadi server tidak pernah dibangkitkan. | `ActivateViewModel.kt` |
-| Tiga kegagalan revive tidak lagi menonaktifkan auto-revive selamanya; hitungan direset setelah 5 menit tanpa kegagalan. | `ActivateViewModel.kt` |
+| Tiga kegagalan revive tidak lagi menghentikan auto-revive: kegagalan hanya menunda percobaan berikutnya 60 detik, dan percobaan terus berjalan selama ponsel menyala — hitungan direset begitu server kembali. | `ActivateViewModel.kt` |
+| Heartbeat 10 detik: selama aplikasi berjalan, status dicek ulang terus; server yang mati (atau kartu yang basi karena event kematian terlewat) dibangkitkan sendiri begitu jalur adb tersedia, misalnya setelah WiFi bangun dari tidur. Status kembali Aktif tanpa perlu menekan Aktifkan, kecuali memang setelah reboot. | `ActivateViewModel.kt` |
+| Jendela bind setelah starter dipoll sampai 10 detik (bukan tidur tetap 6 detik): server yang telat hidup dianggap berhasil, bukan kegagalan. | `ActivateViewModel.kt` |
 | Revive menunggu binder yang telat sampai 3 detik sebelum menjalankan starter (starter selalu mematikan server lama dahulu), agar server yang sehat tidak ikut terbunuh. | `ActivateViewModel.kt` |
 | Push binder ke aplikasi lewat ContentProvider di-retry satu kali bila provider null atau proses mati di tengah panggilan — sebelumnya hanya dicatat dan hilang, sehingga aplikasi tampil Nonaktif walau server hidup. | `GrimfoxService.kt` |
 | Crash guard di server: exception tak tertangkap pada thread background dicatat ke log debug tanpa mematikan server; crash pada thread utama tetap mematikan server lalu dibangkitkan oleh revive. | `GrimfoxService.kt` |
