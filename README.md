@@ -20,7 +20,7 @@ Rilis terbaru: **[kunadira334-crypto/GrimFox](https://github.com/kunadira334-cry
 |---|---|
 | `GrimFox_v3.2.4_32400-release.apk` | APK rilis, sudah ditandatangani (v2 + v3) |
 | `GrimFox_v3.2.4_32400-debug.apk` | APK debug |
-| `GrimFox-v3.2.4-Independent-Source.zip` | Source lengkap |
+| `GrimFox-3.2.4-r4-Source.zip` | Source lengkap (dibuat CI dari `git archive` tag) |
 
 ```bash
 adb install GrimFox_v3.2.4_32400-release.apk

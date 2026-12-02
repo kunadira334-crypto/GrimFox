@@ -58,7 +58,7 @@ Atribusi lisensi di `LICENSE`/`NOTICE` tetap mencantumkan penulis dan proyek asa
 |---|---|
 | `GrimFox_v3.2.4_32400-release.apk` | APK rilis, sudah ditandatangani (APK Signature Scheme v2 + v3) |
 | `GrimFox_v3.2.4_32400-debug.apk` | APK debug (debug key) |
-| `GrimFox-v3.2.4-Independent-Source.zip` | Source lengkap (build dari nol) |
+| `GrimFox-3.2.4-r4-Source.zip` | Source lengkap (build dari nol; nama file mengikuti tag, dibuat CI dari `git archive`) |
 
 ## Cara memasang
 
