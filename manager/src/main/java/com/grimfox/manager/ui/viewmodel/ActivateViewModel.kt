@@ -34,6 +34,7 @@ import com.grimfox.manager.adb.AdbStarter.stopTcp
 import com.grimfox.manager.adb.AdbStateInfo
 import com.grimfox.manager.ui.component.ActionLog
 import com.grimfox.manager.ui.util.Stealth
+import com.grimfox.manager.ui.util.awaitGrimfoxBinder
 import com.grimfox.shared.GrimfoxApiConstant
 import com.grimfox.shared.PathHelper
 import kotlinx.coroutines.CompletableDeferred
@@ -63,6 +64,26 @@ class ActivateViewModel : ViewModel() {
 
         /** How long an update may take, from the starter's run to the new server's binder. */
         const val UPDATE_TIMEOUT = 15000L
+
+        /**
+         * Cold start: how long a live server gets to push its binder before the flow reports
+         * "not running". The push normally lands in under a second (BinderSender re-pushes
+         * when this uid becomes active), so three seconds only separates "late" from "down".
+         */
+        private const val COLD_BINDER_WAIT_MS = 3_000L
+
+        /**
+         * Revive: how long a binder that is merely late gets before the starter is re-run.
+         * The starter kills a running server first, so it must not race a push in flight.
+         */
+        private const val REVIVE_BINDER_WAIT_MS = 3_000L
+
+        /**
+         * Revive: failures not repeated for this long are forgotten, so the three-failure
+         * limit can't latch auto-revive off for the rest of the session — three failed tries
+         * while the phone was offline must not disable it for the days that follow.
+         */
+        private const val REVIVE_FAILURE_FORGET_MS = 5 * 60_000L
     }
 
     // As grimfoxObserve decides it: an Updating set here is kept through the Disable that a
@@ -333,8 +354,15 @@ class ActivateViewModel : ViewModel() {
     private fun trySilentRevive(reason: String, onFailed: () -> Unit = {}): Boolean {
         if (reviveJob?.isActive == true) return true
         if (!GrimfoxSettings.getAutoRevive()) return false
-        if (consecutiveReviveFailures >= 3) return false
         val now = SystemClock.uptimeMillis()
+        if (consecutiveReviveFailures >= 3) {
+            // Three failures used to disable revive until a Running status reset the counter,
+            // so one stretch without adbd turned auto-revive off for good and every later
+            // death showed "not running". Failures not repeated for a while are forgotten:
+            // the next death gets a fresh three tries.
+            if (now - lastReviveAt < REVIVE_FAILURE_FORGET_MS) return false
+            consecutiveReviveFailures = 0
+        }
         if (now - lastReviveAt < 30_000L) return true  // an attempt is already on its way
         lastReviveAt = now
 
@@ -346,7 +374,12 @@ class ActivateViewModel : ViewModel() {
         if (!canTcp && !canWifi) return false
 
         reviveJob = viewModelScope.launch {
-            delay(1_200)  // adbd and the process need a moment after the death
+            // adbd and the process need a moment after the death. Poll instead of waiting a
+            // fixed beat: a server that is alive but slow to reach this (restarted) process
+            // would otherwise be killed and started again by the starter below, which takes
+            // the running server down first.
+            val deadline = SystemClock.uptimeMillis() + REVIVE_BINDER_WAIT_MS
+            while (SystemClock.uptimeMillis() < deadline && !Grimfox.pingBinder()) delay(200)
             if (Grimfox.pingBinder()) return@launch
             ActivationLog.warn("Server $reason — starting it again silently…")
             var failed = false
@@ -379,6 +412,29 @@ class ActivateViewModel : ViewModel() {
             val grimfoxInfo = Grimfox.getGrimfoxInfo()
             val status = getStatus(grimfoxInfo)
             Log.i("GrimFoxBinder", "Initial status determined: ${status::class.simpleName}")
+            trySend(status)
+        } else {
+            // No binder in this process yet: a fresh process after the system dropped the old
+            // one while the phone sat idle. The server's push normally arrives within a second
+            // (BinderSender re-pushes when this uid becomes active), so wait for it — but when
+            // none comes, the server really is down, and this Disable is what makes the
+            // cold-start revive in init run at all. Without an emission here the flow stayed
+            // silent, the status sat at "not running", and the server was never brought back
+            // until the user activated by hand.
+            // One evaluation decides, so a push landing between two checks can't leave the
+            // flow silent either: the listeners below are registered only after this block
+            // and would not catch an arrival made in here. Refused and never-arrived both
+            // mean "stopped", and both must reach the collector so its revive runs.
+            awaitGrimfoxBinder(COLD_BINDER_WAIT_MS)
+            val status = when {
+                releaseIfRefused() -> ActivateStatus.Disable
+                Grimfox.pingBinder() -> getStatus(Grimfox.getGrimfoxInfo())
+                else -> ActivateStatus.Disable
+            }
+            Log.i(
+                "GrimFoxBinder",
+                "Cold start after ${COLD_BINDER_WAIT_MS}ms: ${status::class.simpleName}"
+            )
             trySend(status)
         }
         val receivedListener = Grimfox.OnBinderReceivedListener {

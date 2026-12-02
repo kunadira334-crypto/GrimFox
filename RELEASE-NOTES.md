@@ -4,6 +4,20 @@ Rilis ini memisahkan **GrimFox** dari aplikasi asal (AX Manager / Axeron, packag
 `frb.axeron.manager`) sehingga keduanya dapat **dipasang dan dijalankan berdampingan**
 di satu perangkat.
 
+## Perbaikan: status Nonaktif setelah idle (build ulang 3.2.4)
+
+Masalah yang diperbaiki: pada mode **Wireless ADB (tanpa root)**, status kembali menjadi
+*Nonaktif* setelah beberapa menit tidak dipakai, dan aplikasi tidak menghidupkan server
+kembali sendiri sampai pengguna menekan Aktifkan manual.
+
+| Perbaikan | Berkas |
+|---|---|
+| Hidupkan otomatis saat *cold start* kini benar-benar jalan. Proses aplikasi yang start ulang tanpa binder menunggu push server sampai 3 detik, lalu melaporkan Nonaktif — status inilah yang memicu revive diam-diam. Sebelumnya flow tidak pernah mengirim status apa pun, jadi server tidak pernah dibangkitkan. | `ActivateViewModel.kt` |
+| Tiga kegagalan revive tidak lagi menonaktifkan auto-revive selamanya; hitungan direset setelah 5 menit tanpa kegagalan. | `ActivateViewModel.kt` |
+| Revive menunggu binder yang telat sampai 3 detik sebelum menjalankan starter (starter selalu mematikan server lama dahulu), agar server yang sehat tidak ikut terbunuh. | `ActivateViewModel.kt` |
+| Push binder ke aplikasi lewat ContentProvider di-retry satu kali bila provider null atau proses mati di tengah panggilan — sebelumnya hanya dicatat dan hilang, sehingga aplikasi tampil Nonaktif walau server hidup. | `GrimfoxService.kt` |
+| Crash guard di server: exception tak tertangkap pada thread background dicatat ke log debug tanpa mematikan server; crash pada thread utama tetap mematikan server lalu dibangkitkan oleh revive. | `GrimfoxService.kt` |
+
 ## Yang berubah
 
 | Area | Sebelum (3.2.3) | Sesudah (3.2.4) |

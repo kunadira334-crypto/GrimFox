@@ -393,6 +393,16 @@ open class GrimfoxService :
                     ActivityManagerApis.getContentProviderExternal(name, userId, token, name)
                 if (provider == null) {
                     LOGGER.e("provider is null %s %d", name, userId)
+                    // The app is usually mid-restart when this happens — exactly the moment
+                    // its process came back and this push is the binder it waits for. It used
+                    // to be logged and dropped, leaving the manager at "not running" while
+                    // this server was up, until the next uid event came around. One more try,
+                    // a second later, once only.
+                    if (retry) {
+                        Service.mainHandler.postDelayed({
+                            callAppProvider(packageName, userId, name, method, extras, false)
+                        }, 1000)
+                    }
                     return
                 }
                 if (!provider.asBinder().pingBinder()) {
@@ -418,6 +428,13 @@ open class GrimfoxService :
                 LOGGER.i("%s to %s in user %d", method, name, userId)
             } catch (it: Throwable) {
                 LOGGER.e(it, "failed %s to %s in user %d", method, name, userId)
+                // The app died between the look-up above and the call (a DeadObject on the
+                // way in): the same lost push as a null provider, so the same one retry.
+                if (retry) {
+                    Service.mainHandler.postDelayed({
+                        callAppProvider(packageName, userId, name, method, extras, false)
+                    }, 1000)
+                }
             } finally {
                 try {
                     ActivityManagerApis.removeContentProviderExternal(name, token)
@@ -825,8 +842,39 @@ open class GrimfoxService :
         }
     }
 
+    /**
+     * An uncaught exception on any thread used to take the whole server down, and take it
+     * down silently: nothing tells the manager, its status just sits at "not running" until
+     * somebody activates by hand. The runtime's default handler is replaced instead — a
+     * background thread that dies is logged (stdout is the starter's debug log, the file the
+     * manager pulls when the server doesn't bind back) and the server keeps serving. Only a
+     * crash of the main thread, which has no looper left to run on, still ends the server;
+     * the manager's revive then starts a fresh one.
+     */
+    private fun installCrashGuard() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        val isMainThread = { t: Thread ->
+            t === Looper.getMainLooper()?.thread || t.name == "main"
+        }
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            LOGGER.e(throwable, "uncaught exception in thread \"%s\"", thread.name)
+            if (isMainThread(thread)) {
+                // Half a server is worse than none: hand it to the default handling (which
+                // ends the process), so the manager sees the death and brings up a new one.
+                if (previous != null) previous.uncaughtException(thread, throwable)
+                else exitProcess(1)
+            } else {
+                LOGGER.e(
+                    "kept the server running: uncaught exception in background thread \"%s\"",
+                    thread.name
+                )
+            }
+        }
+    }
+
     init {
 
+        installCrashGuard()
         HandlerUtil.setMainHandler(mainHandler)
 
         waitSystemService("package")
