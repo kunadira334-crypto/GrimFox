@@ -38,7 +38,7 @@ class ProcessManagerViewModel(application: Application) : AndroidViewModel(appli
     }
 
     /** One per tab: every process falls in exactly one of APPS, SYSTEM and KERNEL. */
-    enum class Category { ALL, APPS, SYSTEM, KERNEL, AXMANAGER }
+    enum class Category { ALL, APPS, SYSTEM, KERNEL, SERVER }
 
     @Immutable
     class Row(
@@ -63,7 +63,7 @@ class ProcessManagerViewModel(application: Application) : AndroidViewModel(appli
             Category.APPS -> apps.isNotEmpty()
             Category.SYSTEM -> apps.isEmpty() && !isKernel
             Category.KERNEL -> isKernel
-            Category.AXMANAGER -> fromServer
+            Category.SERVER -> fromServer
         }
     }
 

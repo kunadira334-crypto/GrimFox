@@ -77,9 +77,6 @@ EXEMPT = {
     "tools/check-branding.py",
     "tools/rebuild-native.py",
     "tools/package-release.py",
-    "tools/compare-with-axmanager.py",
-    "IMPLEMENTATION-CHANGES.txt",
-    "INDEPENDENCE-REPORT.md",
 }
 
 TEXT_SUFFIXES = {

@@ -1,4 +1,4 @@
-# GrimFox 3.2.4 · Soft Glow — build independen
+# GrimFox 3.2.4 · Soft Glow
 
 [![Rilis](https://img.shields.io/github/v/release/kunadira334-crypto/GrimFox)](https://github.com/kunadira334-crypto/GrimFox/releases/latest)
 [![Lisensi](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
@@ -6,11 +6,6 @@
 
 Aplikasi Android native untuk lingkungan Root/ADB: manajemen akses aplikasi, modul, dan terminal.
 Ini proyek aplikasi yang dapat dibangun, bukan mockup atau WebView pengganti UI.
-
-**Rilis ini adalah build independen.** GrimFox tidak lagi berbagi satu pun identifier dengan
-aplikasi asal dari mana kodenya diturunkan (AX Manager / Axeron, `frb.axeron.manager`).
-Keduanya dapat dipasang berdampingan di satu perangkat tanpa saling menimpa, saling merebut binder,
-maupun berebut folder data. Lihat `INDEPENDENCE-REPORT.md` untuk daftar lengkap perubahan.
 
 ## Unduh
 
@@ -20,7 +15,7 @@ Rilis terbaru: **[kunadira334-crypto/GrimFox](https://github.com/kunadira334-cry
 |---|---|
 | `GrimFox_v3.2.4_32400-release.apk` | APK rilis, sudah ditandatangani (v2 + v3) |
 | `GrimFox_v3.2.4_32400-debug.apk` | APK debug |
-| `GrimFox-3.2.4-r4-Source.zip` | Source lengkap (dibuat CI dari `git archive` tag) |
+| `GrimFox-<tag>-Source.zip` | Source lengkap (dibuat CI dari `git archive` tag) |
 
 ```bash
 adb install GrimFox_v3.2.4_32400-release.apk
@@ -33,43 +28,10 @@ diunggah ke release terbaru.
 ## Identitas teknis
 
 - Versi: **3.2.4**, versionCode **32400**.
-- Package ID: **`com.grimfox.manager`** — milik sendiri, bukan lagi `frb.axeron.manager`.
+- Package ID: **`com.grimfox.manager`**.
 - Minimum Android 8 / API 26; compile/target SDK 37.
 - Java 21, Gradle Wrapper 8.13, Build Tools 36.0.0, NDK r29 `29.0.14206865`.
 - Folder `api/` disertakan penuh sebagai source lokal, bukan submodule.
-
-## Apa yang berubah dari build 3.2.3 (yang masih memakai identitas lama)
-
-| Area | Sebelum | Sesudah |
-|---|---|---|
-| Package ID | `frb.axeron.manager` | `com.grimfox.manager` |
-| Package Kotlin | `frb.axeron.*` | `com.grimfox.*` |
-| Binder AIDL | `frb.axeron.server.IAxeronService` | `com.grimfox.server.IGrimfoxService` |
-| Aksi intent | `AxRuntime.*`, `AxManager.*`, `AxServer.*` | `GrimRuntime.*`, `GrimManager.*`, `GrimServer.*` |
-| Provider | `frb.axeron.manager.server` | `com.grimfox.manager.server` |
-| Native lib | `libaxeron.so`, `libaxsh*.so`, `libaxreignite.so` | `libgrimfox.so`, `libgrimsh*.so`, `libgrimreignite.so` |
-| Proses server | `axeron_server` | `grimfox_server` |
-| Env | `AXERON`, `AXERONDIR`, `AXERONXBIN` | `GRIMFOX`, `GRIMFOXDIR`, `GRIMFOXXBIN` |
-| Folder kerja | `/data/adb/axeron/` | `/data/adb/grimfox/` |
-| Key global settings | `axeron_adb_key_pair` | `grimfox_adb_key_pair` |
-| Skema WebUI | `ax://` | `grimfox://` |
-| Magic protokol shell | `AXSH` | `GFSH` |
-| Flag & properti modul | `ax_stealth`, `ax_stop_plugins_with_server`, `axeronPlugin` | `grimfox_stealth`, `grimfox_stop_plugins_with_server`, `grimfoxPlugin` |
-
-Atribusi lisensi (`LICENSE`, `NOTICE`) tetap menyebut，作者 dan proyek asal apa adanya — itu
-kewajiban lisensi, bukan penandaan produk.
-
-## Perubahan rilis ini
-
-- Panel memakai kurva membulat kontinu 24/18/13 dp, outline 2 dp, dan cahaya tepi yang lebih lembut.
-- Glow, tombol terpilih, navigasi, ilustrasi tema, dan highlight mengikuti warna **Tampilan → Warna Aksen** atau warna dinamis. Tidak dikunci ke copper.
-- Glow panel bersifat statis; tidak menambah animasi blur yang terus berjalan.
-- ENGINE hanya mempunyai satu pintu pemasangan: **INSTALL**.
-- Identitas layar, Tentang, panduan, notifikasi, installer, dan pesan operasional menggunakan GrimFox.
-- Logo serigala dan ikon launcher bawaan dipertahankan. Layout bento, grid aplikasi dua kolom, status nyata, pengaturan, dan alur backend tetap digunakan.
-- Versi dan sumber update dikonfigurasi dari satu berkas, `grimfox.properties`.
-
-Fitur yang membutuhkan hak istimewa tetap memerlukan aktivasi Root/Wireless/OTG yang sesuai perangkat.
 
 ## Build
 
@@ -87,7 +49,7 @@ Fitur yang membutuhkan hak istimewa tetap memerlukan aktivasi Root/Wireless/OTG 
 # Release: R8 + resource shrinking; signing dibaca dari local.properties.
 ./tools/build-release.sh
 
-# Audit kemandirian (identifier yang tidak boleh bocor) + unit test + screenshot.
+# Audit identifier + unit test + screenshot.
 ./tools/check.sh
 ```
 
@@ -113,23 +75,20 @@ python3 tools/rebuild-native.py --ndk /path/to/android-ndk-r29
 
 Dua library JNI harus dibangun ulang setiap kali package Kotlin berubah: mereka mendaftarkan
 native method lewat `RegisterNatives` dengan nama kelas, jadi `.so` lama akan mencari kelas lama
-dan native tidak akan pernah terikat. Skrip juga menolak menghasilkan binary yang masih memuat
-string identitas lama.
+dan native tidak akan pernah terikat.
 
 `libbusybox.so` dan `libresetprop.so` adalah binary pihak ketiga (Magisk) yang tidak diubah.
 
 ## Kunci rilis: wajib dipertahankan
 
-Rilis ini memakai kunci rilis yang sama dengan GrimFox 3.2.3 (`RELEASE-CERTIFICATE-SHA256.txt`).
+Rilis memakai kunci yang tercatat di `RELEASE-CERTIFICATE-SHA256.txt`.
 Kunci privat **tidak** disertakan dalam ZIP source; backupnya ada di arsip **PRIVATE terpisah**.
 
 Jangan unggah arsip PRIVATE, keystore, password, atau local.properties ke GitHub/GitHub Releases.
 Simpan backup terenkripsi/offline di tempat yang aman. Arsip backup juga memuat password agar
 pemulihan bisa dilakukan; perlakukan seluruh arsip sebagai rahasia.
 
-Android tidak menerima pemasangan menimpa aplikasi yang ditandatangani kunci berbeda. Karena
-package ID juga berubah, rilis ini dianggap aplikasi baru oleh Android dan Play: ia dapat
-dipasang berdampingan dengan build 3.2.3, tetapi tidak akan memperbarui build tersebut.
+Android tidak menerima pemasangan menimpa aplikasi yang ditandatangani kunci berbeda.
 
 ## Membuat pembaruan berikutnya
 
@@ -139,7 +98,7 @@ dipasang berdampingan dengan build 3.2.3, tetapi tidak akan memperbarui build te
    app.versionCode=32500
    update.githubRepo=
    ```
-2. Jalankan `./tools/check.sh` (memerlukan Python 3 untuk audit kemandirian). Bila UI berubah,
+2. Jalankan `./tools/check.sh` (memerlukan Python 3 untuk audit identifier). Bila UI berubah,
    rekam baseline dengan `./tools/check.sh -Pgrim.record`, periksa gambar di
    `manager/src/test/screenshots/`, kemudian jalankan lagi **tanpa** `-Pgrim.record`.
 3. Build dengan `./tools/build-release.sh`, menggunakan backup kunci yang sama.
@@ -162,8 +121,7 @@ GrimFox_v3.2.5_32500-release.apk
 Selector juga mendukung akhiran ABI `-arm64-v8a`, `-armeabi-v7a`, `-x86_64`, atau `-universal`.
 Aset debug/unsigned, merek lain, versionCode tidak valid, dan URL non-HTTPS ditolak.
 
-## Native dan validasi
+## Validasi
 
-Lihat `INDEPENDENCE-REPORT.md` dan `QA-RESULTS.json` untuk hasil rilis ini.
 Screenshot menggunakan Robolectric/Roborazzi, bukan perangkat fisik. Root, Wireless, OTG,
 pemasangan modul, WebUI, dan terminal belum diuji end-to-end pada perangkat fisik dalam pengerjaan ini.

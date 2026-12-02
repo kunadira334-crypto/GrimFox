@@ -628,7 +628,7 @@ private fun categoryIcon(category: Category): ImageVector = when (category) {
     Category.APPS -> Icons.Outlined.Android
     Category.SYSTEM -> Icons.Outlined.Settings
     Category.KERNEL -> Icons.Outlined.Memory
-    Category.AXMANAGER -> Icons.Outlined.Terminal
+    Category.SERVER -> Icons.Outlined.Terminal
 }
 
 private fun categoryLabel(category: Category): Int = when (category) {
@@ -636,7 +636,7 @@ private fun categoryLabel(category: Category): Int = when (category) {
     Category.APPS -> R.string.process_apps_only
     Category.SYSTEM -> R.string.process_category_system
     Category.KERNEL -> R.string.process_category_kernel
-    Category.AXMANAGER -> R.string.process_from_server
+    Category.SERVER -> R.string.process_from_server
 }
 
 /** `ps` S as a word; anything unknown stays as the letter. */
