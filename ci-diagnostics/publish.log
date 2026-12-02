@@ -1,0 +1,15 @@
+== environment ==
+/usr/bin/gh
+gh version 2.105.0 (2026-11-17)
+https://github.com/cli/cli/releases/tag/v2.105.0
+TAG=v3.2.4-r3 GITHUB_REPOSITORY=kunadira334-crypto/GrimFox
+== APK ==
+APK tidak unik: release=(manager/build/outputs/apk/release/GrimFox_v3.2.4_32400-release.apk) debug=(tidak ada)
+ls: cannot access 'manager/build/outputs/apk/debug': No such file or directory
+manager/build/outputs/apk/release:
+total 9872
+drwxr-xr-x 3 runner runner     4096 Dec  2 02:48 .
+drwxr-xr-x 3 runner runner     4096 Dec  2 02:48 ..
+-rw-r--r-- 1 runner runner 10089505 Dec  2 02:48 GrimFox_v3.2.4_32400-release.apk
+drwxr-xr-x 4 runner runner     4096 Dec  2 02:48 baselineProfiles
+-rw-r--r-- 1 runner runner      764 Dec  2 02:48 output-metadata.json

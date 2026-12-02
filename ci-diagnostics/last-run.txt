@@ -1,0 +1,281 @@
+# CI diagnostics - 2026-12-02T02:48:53Z
+
+Tag: v3.2.4-r3
+
+## Gradle log (tail 250)
+> Task :server:generateReleaseRFile
+> Task :server-shared:generateReleaseResValues
+> Task :server-shared:generateReleaseResources
+> Task :server-shared:packageReleaseResources
+> Task :server-shared:processReleaseNavigationResources
+> Task :server-shared:parseReleaseLocalResources
+> Task :server-shared:generateReleaseRFile
+> Task :server-shared:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :server-shared:compileReleaseKotlin
+> Task :server-shared:javaPreCompileRelease
+
+> Task :server-shared:compileReleaseJavaWithJavac
+warning: Supported source version 'RELEASE_11' from annotation processor 'org.gradle.api.internal.tasks.compile.processing.TimeTrackingProcessor' less than -source '21'
+Note: /home/runner/work/GrimFox/GrimFox/api/server-shared/src/main/java/com/grimfox/server/UserServiceManager.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+1 warning
+
+> Task :shared:bundleLibRuntimeToJarRelease
+> Task :server-shared:transformReleaseClassesWithAsm
+> Task :server-shared:bundleLibCompileToJarRelease
+> Task :server:stub:preBuild UP-TO-DATE
+> Task :server:stub:preReleaseBuild UP-TO-DATE
+> Task :server:stub:generateReleaseResValues
+> Task :server:stub:generateReleaseResources
+> Task :server:stub:packageReleaseResources
+> Task :server:stub:processReleaseNavigationResources
+> Task :server:stub:parseReleaseLocalResources
+> Task :server:stub:generateReleaseRFile
+> Task :server:stub:javaPreCompileRelease
+
+> Task :server:stub:compileReleaseJavaWithJavac
+warning: Supported source version 'RELEASE_11' from annotation processor 'org.gradle.api.internal.tasks.compile.processing.TimeTrackingProcessor' less than -source '21'
+1 warning
+
+> Task :server:stub:bundleLibCompileToJarRelease
+> Task :server:compileReleaseKotlin
+> Task :server:javaPreCompileRelease
+
+> Task :server:compileReleaseJavaWithJavac
+warning: Supported source version 'RELEASE_11' from annotation processor 'org.gradle.api.internal.tasks.compile.processing.TimeTrackingProcessor' less than -source '21'
+Note: /home/runner/work/GrimFox/GrimFox/server/src/main/java/com/grimfox/starter/ServiceStarter.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+1 warning
+
+> Task :server-shared:bundleLibRuntimeToJarRelease
+> Task :server:transformReleaseClassesWithAsm
+> Task :server:mergeReleaseGeneratedProguardFiles
+> Task :server:exportReleaseConsumerProguardFiles
+> Task :adb:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :adb:generateReleaseResValues
+> Task :adb:generateReleaseResources
+> Task :adb:packageReleaseResources
+> Task :adb:processReleaseNavigationResources
+> Task :adb:parseReleaseLocalResources
+> Task :adb:generateReleaseRFile
+
+> Task :adb:compileReleaseKotlin
+w: Opt-in requirement marker 'com.grimfox.shell.InternalGrimfoxApi' is unresolved. Make sure it's present in the module dependencies.
+w: file:///home/runner/work/GrimFox/GrimFox/adb/src/main/java/com/grimfox/adb/util/WifiReadyGate.kt:89:23 'val connectionInfo: WifiInfo!' is deprecated. Deprecated in Java.
+
+> Task :adb:javaPreCompileRelease
+> Task :adb:compileReleaseJavaWithJavac NO-SOURCE
+> Task :adb:mergeReleaseGeneratedProguardFiles
+> Task :adb:exportReleaseConsumerProguardFiles
+> Task :provider:mergeReleaseGeneratedProguardFiles
+> Task :provider:exportReleaseConsumerProguardFiles
+> Task :server-shared:mergeReleaseGeneratedProguardFiles
+> Task :server-shared:exportReleaseConsumerProguardFiles
+> Task :api:mergeReleaseGeneratedProguardFiles
+> Task :api:exportReleaseConsumerProguardFiles
+> Task :grimsh:mergeReleaseGeneratedProguardFiles
+> Task :grimsh:exportReleaseConsumerProguardFiles
+> Task :aidl:mergeReleaseGeneratedProguardFiles
+> Task :aidl:exportReleaseConsumerProguardFiles
+> Task :shared:mergeReleaseGeneratedProguardFiles
+> Task :shared:exportReleaseConsumerProguardFiles
+> Task :reignite:mergeReleaseGeneratedProguardFiles
+> Task :reignite:exportReleaseConsumerProguardFiles
+> Task :server:bundleLibRuntimeToJarRelease
+> Task :adb:bundleLibRuntimeToJarRelease
+> Task :adb:bundleLibCompileToJarRelease
+> Task :manager:checkReleaseDuplicateClasses
+> Task :adb:prepareReleaseArtProfile
+> Task :aidl:prepareReleaseArtProfile
+> Task :api:prepareReleaseArtProfile
+> Task :grimsh:prepareReleaseArtProfile
+> Task :provider:prepareReleaseArtProfile
+> Task :reignite:prepareReleaseArtProfile
+> Task :server:prepareReleaseArtProfile
+> Task :server-shared:prepareReleaseArtProfile
+> Task :shared:prepareReleaseArtProfile
+> Task :manager:mergeReleaseArtProfile
+> Task :manager:buildKotlinToolingMetadata
+> Task :manager:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :manager:generateReleaseBuildConfig
+> Task :adb:writeReleaseAarMetadata
+> Task :aidl:writeReleaseAarMetadata
+> Task :api:writeReleaseAarMetadata
+> Task :grimsh:writeReleaseAarMetadata
+> Task :provider:writeReleaseAarMetadata
+> Task :reignite:writeReleaseAarMetadata
+> Task :server:writeReleaseAarMetadata
+> Task :server-shared:writeReleaseAarMetadata
+> Task :shared:writeReleaseAarMetadata
+> Task :manager:checkReleaseAarMetadata
+> Task :manager:processReleaseNavigationResources
+> Task :manager:compileReleaseNavigationResources
+> Task :manager:generateReleaseResValues
+> Task :manager:mapReleaseSourceSetPaths
+> Task :manager:generateReleaseResources
+
+> Task :manager:mergeReleaseResources
+/home/runner/work/GrimFox/GrimFox/manager/src/main/res/values/strings.xml:108:4: Multiple substitutions specified in non-positional format of string resource string/log_error_code. Did you mean to add the formatted="false" attribute?
+/home/runner/work/GrimFox/GrimFox/manager/src/main/res/values-in/strings.xml:108:4: Multiple substitutions specified in non-positional format of string resource string/log_error_code. Did you mean to add the formatted="false" attribute?
+/home/runner/work/GrimFox/GrimFox/manager/src/main/res/values-zh-rCN/strings.xml:108:4: Multiple substitutions specified in non-positional format of string resource string/log_error_code. Did you mean to add the formatted="false" attribute?
+
+> Task :manager:packageReleaseResources
+> Task :manager:parseReleaseLocalResources
+> Task :manager:createReleaseCompatibleScreenManifests
+> Task :adb:extractDeepLinksRelease
+> Task :adb:processReleaseManifest
+> Task :aidl:extractDeepLinksRelease
+> Task :aidl:processReleaseManifest
+> Task :api:extractDeepLinksRelease
+> Task :api:processReleaseManifest
+> Task :grimsh:extractDeepLinksRelease
+> Task :grimsh:processReleaseManifest
+> Task :manager:extractDeepLinksRelease
+> Task :provider:extractDeepLinksRelease
+> Task :provider:processReleaseManifest
+> Task :reignite:extractDeepLinksRelease
+> Task :reignite:processReleaseManifest
+> Task :server:extractDeepLinksRelease
+> Task :server:processReleaseManifest
+> Task :server-shared:extractDeepLinksRelease
+> Task :server-shared:processReleaseManifest
+> Task :shared:extractDeepLinksRelease
+> Task :shared:processReleaseManifest
+
+> Task :manager:processReleaseMainManifest
+[:server] /home/runner/work/GrimFox/GrimFox/server/build/intermediates/merged_manifest/release/processReleaseManifest/AndroidManifest.xml Warning:
+	Namespace 'com.grimfox.server' is used in multiple modules and/or libraries: :server, :server-shared. Please ensure that all modules and libraries have a unique namespace. For more information, See https://developer.android.com/studio/build/configure-app-module#set-namespace
+
+> Task :manager:processReleaseManifest
+> Task :manager:processReleaseManifestForPackage
+> Task :manager:processReleaseResources
+> Task :reignite:bundleLibCompileToJarRelease
+> Task :server:bundleLibCompileToJarRelease
+> Task :manager:kspReleaseKotlin
+> Task :manager:compileReleaseKotlin
+w: file:///home/runner/work/GrimFox/GrimFox/manager/src/main/java/com/grimfox/manager/GrimfoxManagerProvider.kt:64:63 'fun bundleOf(vararg pairs: Pair<String, Any?>): Bundle' is deprecated. This method does not provide type safety at compile time. Use the platform `Bundle` class directly instead.
+w: file:///home/runner/work/GrimFox/GrimFox/manager/src/main/java/com/grimfox/manager/GrimfoxManagerProvider.kt:112:16 'fun bundleOf(vararg pairs: Pair<String, Any?>): Bundle' is deprecated. This method does not provide type safety at compile time. Use the platform `Bundle` class directly instead.
+w: file:///home/runner/work/GrimFox/GrimFox/manager/src/main/java/com/grimfox/manager/adb/OtgTargetMonitor.kt:195:81 'fun get(p0: String!): Any?' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/GrimFox/GrimFox/manager/src/main/java/com/grimfox/manager/ui/screen/plugin/WebUiShortcutSheet.kt:247:46 'val Icons.Outlined.AddToHomeScreen: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.AddToHomeScreen.
+w: file:///home/runner/work/GrimFox/GrimFox/manager/src/main/java/com/grimfox/manager/ui/viewmodel/AppsViewModel.kt:208:19 Unnecessary safe call on a non-null receiver of type 'FileInputStream'.
+w: file:///home/runner/work/GrimFox/GrimFox/manager/src/main/java/com/grimfox/manager/ui/webui/WebUIActivity.kt:528:74 Elvis operator (?:) always returns the left operand of non-nullable type 'String'.
+
+> Task :manager:javaPreCompileRelease
+> Task :manager:compileReleaseJavaWithJavac
+> Task :manager:transformReleaseClassesWithAsm
+> Task :manager:expandReleaseArtProfileWildcards
+> Task :manager:extractProguardFiles
+> Task :manager:mergeReleaseGeneratedProguardFiles
+> Task :adb:processReleaseJavaRes
+> Task :aidl:processReleaseJavaRes
+> Task :api:processReleaseJavaRes
+> Task :grimsh:processReleaseJavaRes
+> Task :manager:processReleaseJavaRes
+> Task :provider:processReleaseJavaRes NO-SOURCE
+> Task :reignite:processReleaseJavaRes
+> Task :server:processReleaseJavaRes
+> Task :server-shared:processReleaseJavaRes
+> Task :shared:processReleaseJavaRes
+> Task :manager:mergeReleaseJavaResource
+> Task :manager:mergeReleaseStartupProfile
+The Daemon will expire after the build after running out of JVM Metaspace.
+The project memory settings are likely not configured or are configured to an insufficient value.
+The daemon will restart for the next build, which may increase subsequent build times.
+These settings can be adjusted by setting 'org.gradle.jvmargs' in 'gradle.properties'.
+The currently configured max heap space is '2 GiB' and the configured max metaspace is '512 MiB'.
+For more information on how to set these values, please refer to https://docs.gradle.org/8.13/userguide/build_environment.html#sec:configuring_jvm_memory in the Gradle documentation.
+To disable this warning, set 'org.gradle.daemon.performance.disable-logging=true'.
+> Task :manager:minifyReleaseWithR8
+> Task :manager:produceReleaseComposeMapping
+> Task :manager:reportReleaseComposeMappingErrors
+> Task :manager:mergeReleaseComposeMapping
+> Task :manager:compileReleaseArtProfile
+> Task :adb:mergeReleaseShaders
+> Task :adb:compileReleaseShaders NO-SOURCE
+> Task :adb:generateReleaseAssets UP-TO-DATE
+> Task :adb:mergeReleaseAssets
+> Task :aidl:mergeReleaseShaders
+> Task :aidl:compileReleaseShaders NO-SOURCE
+> Task :aidl:generateReleaseAssets UP-TO-DATE
+> Task :aidl:mergeReleaseAssets
+> Task :api:mergeReleaseShaders
+> Task :api:compileReleaseShaders NO-SOURCE
+> Task :api:generateReleaseAssets UP-TO-DATE
+> Task :api:mergeReleaseAssets
+> Task :grimsh:mergeReleaseShaders
+> Task :grimsh:compileReleaseShaders NO-SOURCE
+> Task :grimsh:generateReleaseAssets UP-TO-DATE
+> Task :grimsh:mergeReleaseAssets
+> Task :manager:mergeReleaseShaders
+> Task :manager:compileReleaseShaders NO-SOURCE
+> Task :manager:generateReleaseAssets UP-TO-DATE
+> Task :provider:mergeReleaseShaders
+> Task :provider:compileReleaseShaders NO-SOURCE
+> Task :provider:generateReleaseAssets UP-TO-DATE
+> Task :provider:mergeReleaseAssets
+> Task :reignite:mergeReleaseShaders
+> Task :reignite:compileReleaseShaders NO-SOURCE
+> Task :reignite:generateReleaseAssets UP-TO-DATE
+> Task :reignite:mergeReleaseAssets
+> Task :server:mergeReleaseShaders
+> Task :server:compileReleaseShaders NO-SOURCE
+> Task :server:generateReleaseAssets UP-TO-DATE
+> Task :server:mergeReleaseAssets
+> Task :server-shared:mergeReleaseShaders
+> Task :server-shared:compileReleaseShaders NO-SOURCE
+> Task :server-shared:generateReleaseAssets UP-TO-DATE
+> Task :server-shared:mergeReleaseAssets
+> Task :shared:mergeReleaseShaders
+> Task :shared:compileReleaseShaders NO-SOURCE
+> Task :shared:generateReleaseAssets UP-TO-DATE
+> Task :shared:mergeReleaseAssets
+> Task :manager:mergeReleaseAssets
+> Task :manager:compressReleaseAssets
+> Task :manager:extractReleaseVersionControlInfo
+> Task :manager:convertShrunkResourcesToBinaryRelease
+> Task :manager:optimizeReleaseResources
+> Task :manager:collectReleaseDependencies
+> Task :manager:sdkReleaseDependencyData
+> Task :manager:validateSigningRelease
+> Task :manager:writeReleaseAppMetadata
+> Task :manager:writeReleaseSigningConfigVersions
+> Task :manager:packageRelease
+> Task :manager:createReleaseApkListingFileRedirect
+> Task :manager:assembleRelease
+
+[Incubating] Problems report is available at: file:///home/runner/work/GrimFox/GrimFox/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.13/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 7m 48s
+266 actionable tasks: 266 executed
+
+## Keytool
+grimfox, Dec 1, 2026, PrivateKeyEntry, 
+Certificate fingerprint (SHA-256): D0:D9:D2:A0:D3:69:2D:75:D0:7D:99:80:65:5A:E2:E2:3A:95:74:A7:D2:9E:54:A2:15:BE:5C:05:D9:C3:3A:66
+
+## Berkas di workspace
+total 8
+-rw-r--r-- 1 runner runner 4282 Dec  2 02:40 GrimFox-release.p12
+05de705cc604e765762b8527e4fbbc075422cfb84573eebb0efc5beb6893c1d7  GrimFox-signing/GrimFox-release.p12
+
+## Publish log (langkah yang gagal)
+== environment ==
+/usr/bin/gh
+gh version 2.105.0 (2026-11-17)
+https://github.com/cli/cli/releases/tag/v2.105.0
+TAG=v3.2.4-r3 GITHUB_REPOSITORY=kunadira334-crypto/GrimFox
+== APK ==
+APK tidak unik: release=(manager/build/outputs/apk/release/GrimFox_v3.2.4_32400-release.apk) debug=(tidak ada)
+ls: cannot access 'manager/build/outputs/apk/debug': No such file or directory
+manager/build/outputs/apk/release:
+total 9872
+drwxr-xr-x 3 runner runner     4096 Dec  2 02:48 .
+drwxr-xr-x 3 runner runner     4096 Dec  2 02:48 ..
+-rw-r--r-- 1 runner runner 10089505 Dec  2 02:48 GrimFox_v3.2.4_32400-release.apk
+drwxr-xr-x 4 runner runner     4096 Dec  2 02:48 baselineProfiles
+-rw-r--r-- 1 runner runner      764 Dec  2 02:48 output-metadata.json
