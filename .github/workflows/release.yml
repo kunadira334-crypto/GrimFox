@@ -123,26 +123,50 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        # Semua keluaran ikut ke publish.log; kalau langkah ini gagal, berkasnya
+        # ter-commit ke branch ci-diagnostics oleh langkah di bawah sehingga
+        # penyebabnya bisa dibaca lewat git tanpa hak admin Actions.
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          APK=$(ls manager/build/outputs/apk/release/GrimFox_v*-release.apk)
-          DEBUG_APK=$(ls manager/build/outputs/apk/debug/GrimFox_v*_debug.apk)
-          NOTES=$(mktemp)
-          if [ -f RELEASE-NOTES.md ]; then cp RELEASE-NOTES.md "$NOTES"; else echo "GrimFox $TAG" > "$NOTES"; fi
-          # Source archive straight from the tagged commit.
-          SOURCE_ZIP="GrimFox-$(echo "$TAG" | sed 's/^v//')-Source.zip"
-          git archive --format=zip --output="$SOURCE_ZIP" "$TAG"
+          set -eo pipefail
+          {
+            echo "== environment =="
+            command -v gh || echo "gh TIDAK TERPASANG di runner"
+            gh --version || true
+            echo "TAG=$TAG GITHUB_REPOSITORY=$GITHUB_REPOSITORY"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          # Idempotent: update the release when it already exists, create it otherwise.
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            echo "release $TAG already exists, updating assets"
-            gh release edit "$TAG" --title "GrimFox $TAG" --notes-file "$NOTES" --repo "$GITHUB_REPOSITORY"
-          else
-            gh release create "$TAG" --title "GrimFox $TAG" --notes-file "$NOTES" --repo "$GITHUB_REPOSITORY"
-          fi
-          gh release upload "$TAG" "$APK" "$DEBUG_APK" "$SOURCE_ZIP" --clobber --repo "$GITHUB_REPOSITORY"
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY"
+            echo "== APK =="
+            shopt -s nullglob
+            APK=(manager/build/outputs/apk/release/GrimFox_v*-release.apk)
+            DEBUG_APK=(manager/build/outputs/apk/debug/GrimFox_v*_debug.apk)
+            if [ ${#APK[@]} -ne 1 ] || [ ${#DEBUG_APK[@]} -ne 1 ]; then
+              echo "APK tidak unik: release=(${APK[*]:-tidak ada}) debug=(${DEBUG_APK[*]:-tidak ada})"
+              ls -la manager/build/outputs/apk/release manager/build/outputs/apk/debug || true
+              exit 1
+            fi
+            echo "release: ${APK[0]}"; echo "debug:   ${DEBUG_APK[0]}"
+
+            NOTES=$(mktemp)
+            if [ -f RELEASE-NOTES.md ]; then cp RELEASE-NOTES.md "$NOTES"; else echo "GrimFox $TAG" > "$NOTES"; fi
+            SOURCE_ZIP="GrimFox-$(echo "$TAG" | sed 's/^v//')-Source.zip"
+            # HEAD, bukan $TAG: pada checkout dangkal ref tag tidak selalu ada, dan HEAD
+            # menunjuk tepat ke commit yang ditag.
+            echo "== git archive =="
+            git rev-parse HEAD
+            git archive --format=zip --output="$SOURCE_ZIP" HEAD
+            ls -la "$SOURCE_ZIP"
+
+            echo "== gh release =="
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+              echo "release $TAG sudah ada, memperbarui aset"
+              gh release edit "$TAG" --title "GrimFox $TAG" --notes-file "$NOTES" --repo "$GITHUB_REPOSITORY"
+            else
+              gh release create "$TAG" --title "GrimFox $TAG" --notes-file "$NOTES" --repo "$GITHUB_REPOSITORY"
+            fi
+            gh release upload "$TAG" "${APK[@]}" "${DEBUG_APK[@]}" "$SOURCE_ZIP" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY"
+          } 2>&1 | tee publish.log
 
       - name: Publish diagnostics on failure
         if: failure()
@@ -162,10 +186,14 @@ jobs:
             echo "## Berkas di workspace"
             ls -l GrimFox-signing/ 2>/dev/null || echo "(tidak ada)"
             sha256sum GrimFox-signing/GrimFox-release.p12 2>/dev/null || true
+            echo
+            echo "## Publish log (langkah yang gagal)"
+            cat publish.log 2>/dev/null || echo "(tidak ada publish.log)"
           } > ci-diagnostics/last-run.txt
+          cp publish.log ci-diagnostics/publish.log 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B ci-diagnostics
-          git add ci-diagnostics/last-run.txt
+          git add ci-diagnostics/
           git commit -m "ci: diagnostics $(date -u +%FT%TZ)" || true
           git push -f origin ci-diagnostics || true
