@@ -101,10 +101,10 @@ jobs:
       - name: Verify signature
         run: |
           $ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose --print-certs \
-            manager/build/outputs/apk/release/GrimFox_v*_release.apk
+            manager/build/outputs/apk/release/GrimFox_v*-release.apk
 
       - name: Independence audit
-        run: python3 tools/check-branding.py --apk manager/build/outputs/apk/release/GrimFox_v*_release.apk
+        run: python3 tools/check-branding.py --apk manager/build/outputs/apk/release/GrimFox_v*-release.apk
 
       - name: Publish GitHub Release
         env:
@@ -113,7 +113,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          APK=$(ls manager/build/outputs/apk/release/GrimFox_v*_release.apk)
+          APK=$(ls manager/build/outputs/apk/release/GrimFox_v*-release.apk)
           DEBUG_APK=$(ls manager/build/outputs/apk/debug/GrimFox_v*_debug.apk)
           NOTES=$(mktemp)
           if [ -f RELEASE-NOTES.md ]; then cp RELEASE-NOTES.md "$NOTES"; else echo "GrimFox $TAG" > "$NOTES"; fi
