@@ -96,7 +96,20 @@ jobs:
       - name: Build signed release
         run: |
           set -o pipefail
-          ./gradlew :manager:assembleRelease --no-daemon 2>&1 | tee build.log
+          # Plugin dan dependency diambil dari jaringan; runner kadang gagal resolve
+          # (rate limit / timeout), jadi build dicoba ulang.
+          for attempt in 1 2 3; do
+            echo "::group::build attempt $attempt"
+            if ./gradlew :manager:assembleRelease --no-daemon 2>&1 | tee build.log; then
+              echo "::endgroup::"
+              exit 0
+            fi
+            echo "::endgroup::"
+            echo "::warning::percobaan $attempt gagal, mengulang dalam 30 detik"
+            sleep 30
+          done
+          echo "::error::build gagal setelah 3 percobaan"
+          exit 1
 
       - name: Verify signature
         run: |

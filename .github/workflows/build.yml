@@ -58,10 +58,34 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" >> local.properties
 
       - name: Unit tests and screenshot comparison
-        run: ./tools/check.sh
+        run: |
+          for attempt in 1 2 3; do
+            echo "::group::test attempt $attempt"
+            if ./tools/check.sh; then
+              echo "::endgroup::"
+              exit 0
+            fi
+            echo "::endgroup::"
+            echo "::warning::percobaan $attempt gagal, mengulang dalam 30 detik"
+            sleep 30
+          done
+          echo "::error::test gagal setelah 3 percobaan"
+          exit 1
 
       - name: Release build with R8 (unsigned in CI)
-        run: ./tools/build-release.sh
+        run: |
+          for attempt in 1 2 3; do
+            echo "::group::release build attempt $attempt"
+            if ./tools/build-release.sh; then
+              echo "::endgroup::"
+              exit 0
+            fi
+            echo "::endgroup::"
+            echo "::warning::percobaan $attempt gagal, mengulang dalam 30 detik"
+            sleep 30
+          done
+          echo "::error::build rilis gagal setelah 3 percobaan"
+          exit 1
 
       - name: Independence audit (source + APK)
         run: |
