@@ -101,6 +101,17 @@ class ActivateViewModel : ViewModel() {
          * user activates, which is exactly the intended behaviour.
          */
         private const val HEARTBEAT_MS = 10_000L
+
+        /**
+         * Revive: hard cap for one whole attempt (port lookup + starter + bind window). The
+         * wireless port lookup below API 37 has no inner timeout: a lookup that never reports
+         * used to leave the revive job active forever, which every later call read as "an
+         * attempt is already on its way" — no further revive ever ran and the card stayed at
+         * "not running" until the user activated by hand. The cap bounds every attempt, and
+         * the job clears its own reference in a finally, so a stuck attempt cannot block the
+         * next one.
+         */
+        private const val REVIVE_TOTAL_MS = 45_000L
     }
 
     // As grimfoxObserve decides it: an Updating set here is kept through the Disable that a
@@ -362,21 +373,64 @@ class ActivateViewModel : ViewModel() {
     private var consecutiveReviveFailures = 0
 
     /**
-     * Bring a dead server back without involving the user: re-run the starter over the
-     * adb channel that is still open (TCP port when adbd listens there, otherwise
-     * wireless debugging). Returns false when no revive channel exists — the caller
-     * should then show the usual "activation required" state. [onFailed] runs when the
-     * revive attempt itself could not bring the server back.
+     * The card can be parked at "not running" while the server actually answers — a cold-start
+     * race, a serverInfo call that failed once, an update that gave up. Nothing else corrects
+     * that state in a living process: the server's re-push of its binder is deduped per pid, so
+     * the received listener never fires again. Re-reading the real state here is what brings the
+     * card back by itself.
+     */
+    private fun restoreFromLiveBinder(): Boolean {
+        if (!Grimfox.pingBinder()) return false
+        if (releaseIfRefused()) return false
+        val info = Grimfox.getGrimfoxInfo()
+        val restored = getStatus(info)
+        // Only states whose side effects are safe to apply here. A genuine "needs update"
+        // reaches the collector through the binder-received listener, and restoring into
+        // Updating without startUpdate() would park the card just as dead as Disable.
+        if (restored !is ActivateStatus.Running && restored !is ActivateStatus.NeedExtraStep) return false
+        Log.i("GrimFoxBinder", "card was at Disable with a live binder -> ${restored::class.simpleName}")
+        grimfoxInfo = info
+        activateStatus = restored
+        if (restored is ActivateStatus.Running) {
+            consecutiveReviveFailures = 0
+            // The same side effects a fresh connection runs in the collector, idempotent here.
+            Grimfox.setPreferSystemBinaries(GrimfoxSettings.getPreferSystemBinaries())
+            applyWakeLock(GrimfoxSettings.getWakeLock())
+            checkShizukuIntercept()
+        }
+        return true
+    }
+
+    /** The starter over root, for a server that was started that way. True when it ran. */
+    private suspend fun startViaRoot(mode: Int): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val command = if (mode == GrimfoxSettings.LaunchMethod.ROOT_AS_SHELL) {
+                "su 2000 -c \"${Starter.internalCommand}\""
+            } else {
+                Starter.internalCommand
+            }
+            val result = Shell.cmd(command).exec()
+            result.out.forEach(ActivationLog::output)
+            result.err.forEach(ActivationLog::output)
+            result.isSuccess
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Bring a dead server back without involving the user: re-run the starter over whichever
+     * channel this phone has — the adb channel (TCP port when adbd listens there, otherwise
+     * wireless debugging), or root when the server was started that way. Returns false when no
+     * revive channel exists right now; the caller keeps the card as it is, since the heartbeat
+     * retries and a channel that appears later (Wi-Fi back on, backoff expired) heals the
+     * status alone. [onFailed] runs when the attempt itself could not bring the server back.
      */
     private fun trySilentRevive(reason: String, onFailed: () -> Unit = {}): Boolean {
         if (reviveJob?.isActive == true) return true
         if (!GrimfoxSettings.getAutoRevive()) return false
         val now = SystemClock.uptimeMillis()
         if (consecutiveReviveFailures >= 3) {
-            // Three failures used to silence revive for minutes, which left the card at
-            // "not running" even after the channel came back. Failures only slow the next
-            // try down: wait REVIVE_BACKOFF_MS since the last one, then count from scratch —
-            // while the phone is on, the retrying never ends.
+            // Failures only slow the next try down: wait REVIVE_BACKOFF_MS since the last one,
+            // then count from scratch — while the phone is on, the retrying never ends.
             if (now - lastReviveAt < REVIVE_BACKOFF_MS) return false
             consecutiveReviveFailures = 0
         }
@@ -388,42 +442,62 @@ class ActivateViewModel : ViewModel() {
         val canTcp = tcpPort > 0
         val canWifi = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
                 AdbEnvironment.isWifiConnected(ctx)
-        if (!canTcp && !canWifi) return false
+        val launchMode = GrimfoxSettings.getLastLaunchMode()
+        // Root only when the server was started that way: the starter above killed nothing, so
+        // su is the natural channel — and never a known-denied one (no surprise su prompt).
+        val canRoot = (launchMode == GrimfoxSettings.LaunchMethod.ROOT ||
+                launchMode == GrimfoxSettings.LaunchMethod.ROOT_AS_SHELL) &&
+                Shell.isAppGrantedRoot() != false
+        if (!canTcp && !canWifi && !canRoot) return false
 
         reviveJob = viewModelScope.launch {
-            // adbd and the process need a moment after the death. Poll instead of waiting a
-            // fixed beat: a server that is alive but slow to reach this (restarted) process
-            // would otherwise be killed and started again by the starter below, which takes
-            // the running server down first.
-            val deadline = SystemClock.uptimeMillis() + REVIVE_BINDER_WAIT_MS
-            while (SystemClock.uptimeMillis() < deadline && !Grimfox.pingBinder()) delay(200)
-            if (Grimfox.pingBinder()) return@launch
-            ActivationLog.warn("Server $reason — starting it again silently…")
-            var failed = false
-            if (canTcp) {
-                AdbStarter.startAdbClient(ctx, tcpPort) { info ->
-                    if (info !is AdbStateInfo.Success) failed = true
+            try {
+                // adbd and the process need a moment after the death. Poll instead of waiting a
+                // fixed beat: a server that is alive but slow to reach this (restarted) process
+                // would otherwise be killed and started again by the starter below, which takes
+                // the running server down first.
+                val deadline = SystemClock.uptimeMillis() + REVIVE_BINDER_WAIT_MS
+                while (SystemClock.uptimeMillis() < deadline && !Grimfox.pingBinder()) delay(200)
+                if (Grimfox.pingBinder()) {
+                    restoreFromLiveBinder()
+                    return@launch
                 }
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                AdbStarter.startAdbWireless(ctx) { info ->
-                    if (info !is AdbStateInfo.Success) failed = true
+                ActivationLog.warn("Server $reason — starting it again silently…")
+                var failed = false
+                // One attempt is bounded end to end; see REVIVE_TOTAL_MS for why.
+                withTimeoutOrNull(REVIVE_TOTAL_MS) {
+                    when {
+                        canTcp -> AdbStarter.startAdbClient(ctx, tcpPort) { info ->
+                            if (info !is AdbStateInfo.Success) failed = true
+                        }
+
+                        canWifi -> AdbStarter.startAdbWireless(ctx) { info ->
+                            if (info !is AdbStateInfo.Success) failed = true
+                        }
+
+                        else -> if (!startViaRoot(launchMode)) failed = true
+                    }
+                    // The starter's bind window: poll instead of sleeping through it, so a server
+                    // that is back sooner ends the wait sooner.
+                    val bindDeadline = SystemClock.uptimeMillis() + REVIVE_BIND_UP_MS
+                    while (SystemClock.uptimeMillis() < bindDeadline && !Grimfox.pingBinder()) delay(200)
                 }
-            }
-            // The starter's bind window: poll instead of sleeping through it, so a server
-            // that is back sooner ends the wait sooner, and one that needs longer than the
-            // old fixed six seconds still counts as revived rather than as another failure.
-            val bindDeadline = SystemClock.uptimeMillis() + REVIVE_BIND_UP_MS
-            while (SystemClock.uptimeMillis() < bindDeadline && !Grimfox.pingBinder()) delay(200)
-            if (Grimfox.pingBinder()) {
-                consecutiveReviveFailures = 0
-                ActivationLog.success("Server is back — no activation needed")
-            } else {
-                consecutiveReviveFailures++
-                ActivationLog.error(
-                    "Couldn't revive the server (${consecutiveReviveFailures}×)" +
-                        if (failed) " — starter failed" else ""
-                )
-                onFailed()
+                if (Grimfox.pingBinder()) {
+                    consecutiveReviveFailures = 0
+                    restoreFromLiveBinder()
+                    ActivationLog.success("Server is back — no activation needed")
+                } else {
+                    consecutiveReviveFailures++
+                    ActivationLog.error(
+                        "Couldn't revive the server (${consecutiveReviveFailures}×)" +
+                            if (failed) " — starter failed" else ""
+                    )
+                    onFailed()
+                }
+            } finally {
+                // Released whatever happens (including cancellation): a stuck attempt can never
+                // read as "already on its way" and block every later revive.
+                reviveJob = null
             }
         }
         return true
@@ -472,9 +546,11 @@ class ActivateViewModel : ViewModel() {
         }
         val deadListener = Grimfox.OnBinderDeadListener {
             Log.i("GrimFoxBinder", "onBinderDead")
-            // A dead server used to mean the user had to activate again. Revive it
-            // silently over the still-open adb channel; ask only when that fails.
-            if (!trySilentRevive("died") { trySend(ActivateStatus.Disable) }) {
+            // A dead server used to mean the user had to activate again. Revive it silently
+            // over whichever channel is open, and keep the card's state while the heartbeat
+            // keeps retrying: the phone being on must never end in a manual activation. Only
+            // when revive is turned off is the death shown as it happens.
+            if (!trySilentRevive("died") && !GrimfoxSettings.getAutoRevive()) {
                 trySend(ActivateStatus.Disable)
             }
         }
@@ -539,13 +615,24 @@ class ActivateViewModel : ViewModel() {
             while (true) {
                 delay(HEARTBEAT_MS)
                 if (updateJob?.isActive == true) continue
+                // The card parked at "not running" while the server answers: only this loop
+                // corrects it in a living process (the re-push is deduped per pid) — this is
+                // what makes the status heal by itself.
+                if (activateStatus is ActivateStatus.Disable && Grimfox.pingBinder()) {
+                    restoreFromLiveBinder()
+                }
                 val down = when {
                     activateStatus is ActivateStatus.Disable -> true
                     activateStatus is ActivateStatus.Running && !Grimfox.pingBinder() -> true
                     else -> false
                 }
                 if (!down) continue
-                if (!trySilentRevive("heartbeat") { showStopped() }) showStopped()
+                if (!trySilentRevive("heartbeat")) {
+                    // Park only when revive is off. While it may still come back — a channel
+                    // that returns, a backoff that expires — the card stays as it is and the
+                    // next tick tries again.
+                    if (!GrimfoxSettings.getAutoRevive()) showStopped()
+                }
             }
         }
     }
