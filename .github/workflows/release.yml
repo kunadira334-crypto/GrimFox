@@ -173,6 +173,14 @@ jobs:
             else
               gh release create "$TAG" --title "GrimFox $TAG" --notes-file "$NOTES" --repo "$GITHUB_REPOSITORY"
             fi
+            # Menghapus dan memasang lagi tag mengubah rilisnya jadi draft: terlihat
+            # oleh gh (bertoken) tetapi tidak oleh publik. Pastikan selalu diterbitkan.
+            IS_DRAFT=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft -q .isDraft)
+            echo "isDraft=$IS_DRAFT"
+            if [ "$IS_DRAFT" = "true" ]; then
+              echo "rilis masih draft — menerbitkan"
+              gh release edit "$TAG" --draft=false --repo "$GITHUB_REPOSITORY"
+            fi
             gh release upload "$TAG" "${APK[@]}" ${DEBUG_APK[@]+"${DEBUG_APK[@]}"} "$SOURCE_ZIP" --clobber --repo "$GITHUB_REPOSITORY"
             gh release view "$TAG" --repo "$GITHUB_REPOSITORY"
           } 2>&1 | tee publish.log
