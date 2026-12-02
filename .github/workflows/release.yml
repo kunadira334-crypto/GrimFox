@@ -141,7 +141,10 @@ jobs:
             echo "== APK =="
             shopt -s nullglob
             APK=(manager/build/outputs/apk/release/GrimFox_v*-release.apk)
-            DEBUG_APK=(manager/build/outputs/apk/debug/GrimFox_v*_debug.apk)
+            # Nama hasil gradle: GrimFox_v<versi>_<kode>-debug.apk → pemisahnya "-".
+            # Glob lama memakai "_" sehingga tidak pernah cocok, dan `ls`-nya yang
+            # mematikan langkah publish sejak rilis pertama.
+            DEBUG_APK=(manager/build/outputs/apk/debug/GrimFox_v*-debug.apk)
             if [ ${#APK[@]} -ne 1 ]; then
               echo "APK release tidak unik: (${APK[*]:-tidak ada})"
               ls -la manager/build/outputs/apk/release || true
