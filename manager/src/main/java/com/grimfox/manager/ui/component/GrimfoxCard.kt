@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -46,7 +47,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.capsule.ContinuousRoundedRectangle
+import com.grimfox.manager.ui.theme.LocalAppearanceConfig
 import com.grimfox.manager.ui.theme.LocalGrimDark
+import com.grimfox.manager.ui.theme.LocalThemePalette
 
 // Continuous G2 curves soften the original tactical layout without changing its structure.
 val GrimfoxCardShape = ContinuousRoundedRectangle(24.dp)
@@ -142,16 +145,22 @@ fun GrimfoxCard(
     shape: Shape = GrimfoxCardShape,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val color = MaterialTheme.colorScheme.surfaceContainer
-    val border = grimHairline()
+    val config = LocalAppearanceConfig.current
+    val palette = LocalThemePalette.current
+    val resolvedShape = if (shape == GrimfoxCardShape) RoundedCornerShape(palette.cardCorner) else shape
+    val color = palette.resolvedSurfaceColor(config.surfaceOpacity)
+    val border = BorderStroke(palette.borderWidth, palette.borderCard)
+    val elevation = if (config.surfaceOpacity > 0.45f) palette.shadowElevation else 0.dp
+    val glowStrength = if (config.surfaceOpacity > 0.45f) 0.7f else 0.25f
+    val sheenStrength = if (config.surfaceOpacity > 0.45f) 0.7f else 0.3f
     val interaction = remember { MutableInteractionSource() }
     if (onLongClick != null) {
         Surface(
             modifier = modifier
                 .fillMaxWidth()
                 .pressScale(interaction)
-                .grimGlow(shape, if (enabled) 1f else .25f)
-                .clip(shape)
+                .grimGlow(resolvedShape, if (enabled) glowStrength else .20f)
+                .clip(resolvedShape)
                 .combinedClickable(
                     interactionSource = interaction,
                     indication = androidx.compose.material3.ripple(),
@@ -159,35 +168,41 @@ fun GrimfoxCard(
                     onClick = onClick ?: {},
                     onLongClick = onLongClick
                 ),
-            shape = shape,
+            shape = resolvedShape,
             color = color,
-            border = border
+            contentColor = palette.textPrimary,
+            border = border,
+            shadowElevation = elevation
         ) {
-            Column(modifier = Modifier.grimSheen(), content = content)
+            Column(modifier = Modifier.grimSheen(sheenStrength), content = content)
         }
     } else if (onClick != null) {
         Surface(
             modifier = modifier
                 .fillMaxWidth()
                 .pressScale(interaction)
-                .grimGlow(shape, if (enabled) 1f else .25f),
+                .grimGlow(resolvedShape, if (enabled) glowStrength else .20f),
             onClick = onClick,
             enabled = enabled,
-            shape = shape,
+            shape = resolvedShape,
             color = color,
+            contentColor = palette.textPrimary,
             border = border,
+            shadowElevation = elevation,
             interactionSource = interaction
         ) {
-            Column(modifier = Modifier.grimSheen(), content = content)
+            Column(modifier = Modifier.grimSheen(sheenStrength), content = content)
         }
     } else {
         Surface(
-            modifier = modifier.fillMaxWidth().grimGlow(shape),
-            shape = shape,
+            modifier = modifier.fillMaxWidth().grimGlow(resolvedShape, glowStrength),
+            shape = resolvedShape,
             color = color,
-            border = border
+            contentColor = palette.textPrimary,
+            border = border,
+            shadowElevation = elevation
         ) {
-            Column(modifier = Modifier.grimSheen(), content = content)
+            Column(modifier = Modifier.grimSheen(sheenStrength), content = content)
         }
     }
 }

@@ -2,8 +2,10 @@ package com.grimfox.manager.ui.component
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -54,6 +56,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.grimfox.manager.R
+import com.grimfox.manager.ui.theme.LocalAppearanceConfig
+import com.grimfox.manager.ui.theme.LocalThemePalette
 
 // Rows inside a settings card: 16dp gutter + 36dp badge + 12dp gap.
 private val RowTextInset = 64.dp
@@ -271,6 +275,13 @@ private fun SettingsItemFrame(
     onClick: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val config = LocalAppearanceConfig.current
+    val palette = LocalThemePalette.current
+    val resolvedColor = if (type == SettingsItemType.PARENT && containerColor == MaterialTheme.colorScheme.surfaceContainer) {
+        palette.resolvedSurfaceColor(config.surfaceOpacity)
+    } else {
+        containerColor
+    }
     Surface(
         modifier = when (type) {
             SettingsItemType.PARENT -> Modifier
@@ -281,14 +292,18 @@ private fun SettingsItemFrame(
         onClick = onClick,
         enabled = enabled,
         shape = when (type) {
-            SettingsItemType.PARENT -> GrimfoxCardShape
+            SettingsItemType.PARENT -> RoundedCornerShape(palette.cardCorner)
             SettingsItemType.CHILD -> RectangleShape
         },
-        color = containerColor,
+        color = resolvedColor,
         contentColor = contentColor,
         border = when (type) {
-            SettingsItemType.PARENT -> grimHairline()
+            SettingsItemType.PARENT -> BorderStroke(palette.borderWidth, palette.borderCard)
             SettingsItemType.CHILD -> null
+        },
+        shadowElevation = when (type) {
+            SettingsItemType.PARENT -> if (config.surfaceOpacity > 0.45f) palette.shadowElevation else 0.dp
+            SettingsItemType.CHILD -> 0.dp
         }
     ) {
         Column(content = content)

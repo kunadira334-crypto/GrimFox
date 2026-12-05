@@ -69,8 +69,8 @@ fun GrimfoxTopAppBar(
             .background(
                 Brush.verticalGradient(
                     0f to background,
-                    0.62f to background.copy(alpha = 0.94f),
-                    1f to background.copy(alpha = if (overlapped) 0.6f else 0f)
+                    0.62f to background.copy(alpha = background.alpha * 0.94f),
+                    1f to background.copy(alpha = background.alpha * if (overlapped) 0.6f else 0f)
                 )
             )
             .drawBehind {
@@ -137,6 +137,6 @@ fun AxPullToRefreshBox(
 /** Matching fade for the bottom edge (kept for screens that draw their own bottom chrome). */
 fun bottomBarFadeBrush(background: Color): Brush = Brush.verticalGradient(
     0f to background.copy(alpha = 0f),
-    0.5f to background.copy(alpha = 0.7f),
-    1f to background.copy(alpha = 0.95f)
+    0.5f to background.copy(alpha = background.alpha * 0.7f),
+    1f to background.copy(alpha = background.alpha * 0.95f)
 )

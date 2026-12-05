@@ -31,7 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.grimfox.manager.R
 import com.grimfox.manager.ui.theme.GrimMono
+import com.grimfox.manager.ui.theme.LocalAppearanceConfig
 import com.grimfox.manager.ui.theme.LocalGrimDark
+import com.grimfox.manager.ui.theme.LocalThemePalette
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -91,13 +93,16 @@ fun TacticalSearchField(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
+    val config = LocalAppearanceConfig.current
+    val palette = LocalThemePalette.current
     BasicTextField(
         value = value, onValueChange = onValueChange, singleLine = true,
         modifier = modifier.heightIn(min = 48.dp)
-            .grimGlow(AxPanelShape, .55f).clip(AxPanelShape).background(colors.surfaceContainerLow)
-            .border(grimHairline(.75f), AxPanelShape),
-        textStyle = MaterialTheme.typography.bodySmall.copy(color = colors.onSurface),
-        cursorBrush = SolidColor(colors.primary),
+            .grimGlow(AxPanelShape, .45f).clip(AxPanelShape)
+            .background(palette.resolvedSurfaceColor(config.surfaceOpacity))
+            .border(palette.borderWidth, palette.borderCard, AxPanelShape),
+        textStyle = MaterialTheme.typography.bodySmall.copy(color = palette.textPrimary),
+        cursorBrush = SolidColor(palette.accent),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         decorationBox = { input ->
             Row(
@@ -131,14 +136,15 @@ fun TacticalFilterPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = MaterialTheme.colorScheme
+    val config = LocalAppearanceConfig.current
+    val palette = LocalThemePalette.current
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp).grimGlow(CircleShape, if (selected) .8f else .2f), shape = CircleShape,
-        color = if (selected) colors.primaryContainer else colors.surfaceContainerLowest,
-        contentColor = if (selected) colors.primary else colors.onSurfaceVariant,
+        modifier = modifier.heightIn(min = 48.dp).grimGlow(CircleShape, if (selected) .7f else .2f), shape = CircleShape,
+        color = if (selected) palette.accent.copy(alpha = 0.22f) else palette.resolvedTrackColor(config.dockOpacity),
+        contentColor = if (selected) palette.accent else palette.textSecondary,
         border = androidx.compose.foundation.BorderStroke(
-            2.dp, if (selected) colors.primary.copy(alpha = .70f) else colors.primary.copy(alpha = .22f))
+            palette.borderWidth, if (selected) palette.borderActive else palette.borderCard)
     ) {
         Row(Modifier.padding(horizontal = 9.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {

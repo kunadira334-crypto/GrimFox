@@ -30,6 +30,8 @@ import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -67,6 +69,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,6 +110,10 @@ import com.grimfox.manager.ui.screen.FlashIt
 import com.grimfox.manager.ui.component.BackgroundImageLayer
 import com.grimfox.manager.ui.component.GrimSplashOverlay
 import com.grimfox.manager.ui.theme.GrimFoxTheme
+import com.grimfox.manager.ui.theme.LocalAppearanceConfig
+import com.grimfox.manager.ui.theme.LocalThemePalette
+import com.grimfox.manager.ui.theme.engine.MenuMotionId
+import com.grimfox.manager.ui.theme.hexToColor
 import com.grimfox.manager.ui.util.LocalFloatingBarInset
 import com.grimfox.manager.ui.util.LocalSnackbarHost
 import com.grimfox.manager.ui.util.LocaleHelper
@@ -283,13 +290,28 @@ class GrimfoxActivity : ComponentActivity() {
         val fabReserve = if (showPageActions && fabHost.current != null) 76.dp else 0.dp
         val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
+        val appearanceConfig = LocalAppearanceConfig.current
+        val themePalette = LocalThemePalette.current
+        val currentMotionId by rememberUpdatedState(appearanceConfig.motionId)
+        val hasWallpaper = !appearanceConfig.wallpaperUri.isNullOrBlank() || settingsViewModel.isBackgroundImageEnabled
+        val rootPageColor = if (settingsViewModel.customBackgroundColorHex.isNotBlank()) {
+            hexToColor(settingsViewModel.customBackgroundColorHex)
+        } else {
+            themePalette.pageBg
+        }
+
         var showSplash by remember { mutableStateOf(true) }
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(rootPageColor)
+        ) {
+            // Lapisan paling belakang: WallpaperBackgroundLayer (gambar + blur + dimmer)
             BackgroundImageLayer(settingsViewModel)
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .background(if (hasWallpaper) Color.Transparent else rootPageColor)
         ) {
             AnimatedVisibility(
                 visible = isRootDestination && !useTopNavigation,
@@ -311,6 +333,7 @@ class GrimfoxActivity : ComponentActivity() {
                     .fillMaxHeight()
             ) {
                 Scaffold(
+                    containerColor = if (hasWallpaper) Color.Transparent else rootPageColor,
                     topBar = {
                         if (isRootDestination && useTopNavigation) {
                             GrimTopNavigation(navController, navigator, grimfoxInfo,
@@ -338,10 +361,21 @@ class GrimfoxActivity : ComponentActivity() {
                                         val targetIndex = BottomBarDestination.entries.find { it.direction.route == targetState.destination.route }?.ordinal ?: -1
 
                                         if (initialIndex != -1 && targetIndex != -1) {
-                                            // Between sections: a short glide plus fade.
-                                            val dir = if (targetIndex > initialIndex) 1 else -1
-                                            slideInHorizontally(tween(340, easing = EaseOutCubic)) { dir * it / 10 } +
-                                                    fadeIn(tween(300, easing = EaseOutCubic))
+                                            when (currentMotionId) {
+                                                MenuMotionId.PORTAL_WARP ->
+                                                    scaleIn(tween(320), initialScale = 0.88f) + fadeIn(tween(260))
+                                                MenuMotionId.STAGGER_UNBLUR ->
+                                                    slideInVertically(tween(340, easing = EaseOutCubic)) { 28 } + fadeIn(tween(340))
+                                                MenuMotionId.FLIP_3D ->
+                                                    scaleIn(tween(320, easing = EaseOutCubic), initialScale = 0.92f) + fadeIn(tween(260))
+                                                MenuMotionId.LEVITATE_ARC ->
+                                                    slideInVertically(tween(340, easing = EaseOutCubic)) { -it / 16 } + fadeIn(tween(280))
+                                                else -> {
+                                                    val dir = if (targetIndex > initialIndex) 1 else -1
+                                                    slideInHorizontally(tween(340, easing = EaseOutCubic)) { dir * it / 10 } +
+                                                            fadeIn(tween(300, easing = EaseOutCubic))
+                                                }
+                                            }
                                         } else {
                                             // Into a detail page: rise and fade.
                                             slideInVertically(tween(340, easing = EaseOutCubic)) { it / 22 } +
@@ -355,9 +389,21 @@ class GrimfoxActivity : ComponentActivity() {
                                         val targetIndex = BottomBarDestination.entries.find { it.direction.route == targetState.destination.route }?.ordinal ?: -1
 
                                         if (initialIndex != -1 && targetIndex != -1) {
-                                            val dir = if (targetIndex > initialIndex) -1 else 1
-                                            slideOutHorizontally(tween(240, easing = EaseInCubic)) { dir * it / 10 } +
-                                                    fadeOut(tween(200, easing = EaseInCubic))
+                                            when (currentMotionId) {
+                                                MenuMotionId.PORTAL_WARP ->
+                                                    scaleOut(tween(220), targetScale = 1.06f) + fadeOut(tween(200))
+                                                MenuMotionId.STAGGER_UNBLUR ->
+                                                    fadeOut(tween(180))
+                                                MenuMotionId.FLIP_3D ->
+                                                    scaleOut(tween(220), targetScale = 0.92f) + fadeOut(tween(180))
+                                                MenuMotionId.LEVITATE_ARC ->
+                                                    fadeOut(tween(180))
+                                                else -> {
+                                                    val dir = if (targetIndex > initialIndex) -1 else 1
+                                                    slideOutHorizontally(tween(240, easing = EaseInCubic)) { dir * it / 10 } +
+                                                            fadeOut(tween(200, easing = EaseInCubic))
+                                                }
+                                            }
                                         } else {
                                             fadeOut(tween(200, easing = EaseInCubic))
                                         }

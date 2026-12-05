@@ -177,9 +177,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         private set
 
     fun changeBackgroundImage(enabled: Boolean) {
+        isBackgroundImageEnabled = enabled
+        backgroundImageVersion++
         viewModelScope.launch {
-            isBackgroundImageEnabled = enabled
-            backgroundImageVersion++
             GrimfoxSettings.setBackgroundImage(enabled)
         }
     }

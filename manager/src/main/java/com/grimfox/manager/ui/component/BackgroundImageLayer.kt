@@ -1,44 +1,48 @@
 package com.grimfox.manager.ui.component
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
+import com.grimfox.manager.ui.theme.LocalAppearanceConfig
+import com.grimfox.manager.ui.theme.engine.WallpaperBackgroundLayer
 import com.grimfox.manager.ui.viewmodel.SettingsViewModel
 import java.io.File
 
 /**
- * The user's imported wallpaper, painted behind the whole UI when enabled. The theme's
- * surface colours drop to ~62% opacity in this mode (see withCustomBackground), so the
- * image reads as a soft, frosted backdrop under the cards. A light scrim keeps contrast.
+ * Lapisan gambar latar paling belakang aplikasi:
+ * Menghubungkan [WallpaperBackgroundLayer] (opasitas dimmer + blur Android 12+)
+ * ke `wallpaperUri` milik AppearanceRepository dengan fallback aman ke file lokal `bg_image.jpg`
+ * dari menu pemilihan gambar yang sudah ada di GrimFox.
  */
 @Composable
 fun BackgroundImageLayer(settingsViewModel: SettingsViewModel) {
-    if (!settingsViewModel.isBackgroundImageEnabled) return
     val context = LocalContext.current
-    val file = remember(settingsViewModel.backgroundImageVersion) {
-        File(context.filesDir, "bg_image.jpg")
-    }
-    if (!file.exists()) return
+    val config = LocalAppearanceConfig.current
 
-    Box(Modifier.fillMaxSize()) {
-        AsyncImage(
-            model = ImageRequest.Builder(context).data(file).build(),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.20f))
-        )
+    val fallbackFile = remember(
+        settingsViewModel.isBackgroundImageEnabled,
+        settingsViewModel.backgroundImageVersion,
+        config.wallpaperUri
+    ) {
+        val f = File(context.filesDir, "bg_image.jpg")
+        if (f.exists() && (settingsViewModel.isBackgroundImageEnabled || !config.wallpaperUri.isNullOrBlank())) {
+            f
+        } else {
+            null
+        }
     }
+
+    val effectiveUri = config.wallpaperUri?.takeIf { it.isNotBlank() }
+        ?: fallbackFile?.let { Uri.fromFile(it).toString() }
+
+    if (effectiveUri.isNullOrBlank() && fallbackFile == null) return
+
+    WallpaperBackgroundLayer(
+        wallpaperUri = effectiveUri,
+        dimmerOpacity = config.dimmerOpacity,
+        blurDp = config.backdropBlurDp,
+        fallbackFile = fallbackFile,
+        reloadKey = "${settingsViewModel.backgroundImageVersion}-${fallbackFile?.lastModified() ?: 0L}"
+    )
 }

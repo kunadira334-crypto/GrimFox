@@ -62,6 +62,8 @@ import com.grimfox.manager.BuildConfig
 import com.grimfox.manager.R
 import com.grimfox.manager.ui.component.AxPanelShape
 import com.grimfox.manager.ui.component.pressScale
+import com.grimfox.manager.ui.theme.LocalAppearanceConfig
+import com.grimfox.manager.ui.theme.LocalThemePalette
 
 /** How the app navigates at the current window width. */
 enum class GrimNavMode { Top, Rail, Sidebar }
@@ -162,14 +164,17 @@ internal fun GrimSideNavigationLayout(
     onOpen: (GrimNavEntry) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val hairline = colors.outlineVariant
+    val config = LocalAppearanceConfig.current
+    val palette = LocalThemePalette.current
+    val trackColor = palette.resolvedTrackColor(config.dockOpacity)
+    val hairline = palette.borderCard
     val width by animateDpAsState(if (expanded) 252.dp else 92.dp, tween(260), label = "sideNavWidth")
 
     Column(
         modifier = modifier
             .fillMaxHeight()
             .width(width)
-            .background(colors.surfaceContainerLowest)
+            .background(trackColor)
             .drawBehind {
                 drawLine(hairline, Offset(size.width, 0f), Offset(size.width, size.height), strokeWidth = 1.dp.toPx())
             }

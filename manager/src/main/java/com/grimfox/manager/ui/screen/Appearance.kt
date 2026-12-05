@@ -1,7 +1,11 @@
 package com.grimfox.manager.ui.screen
 
+import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -9,36 +13,26 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -49,6 +43,10 @@ import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import com.grimfox.manager.R
 import com.grimfox.manager.ui.component.*
 import com.grimfox.manager.ui.theme.GrimMono
+import com.grimfox.manager.ui.theme.LocalAppearanceConfig
+import com.grimfox.manager.ui.theme.LocalThemePalette
+import com.grimfox.manager.ui.theme.engine.AppearanceRepository
+import com.grimfox.manager.ui.theme.engine.AppearanceSettingsScreen
 import com.grimfox.manager.ui.theme.hexToColor
 import com.grimfox.manager.ui.util.LocalFloatingBarInset
 import com.grimfox.manager.ui.util.LocalSnackbarHost
@@ -60,6 +58,70 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.max
 
+/**
+ * Menyalin dan mengoptimalkan gambar latar yang dipilih pengguna ke `bg_image.jpg` dalam satu kali
+ * baca stream (mendukung JPEG, PNG, WebP, HEIC/AVIF, dan rotasi EXIF) agar tahan saat aplikasi ditutup.
+ */
+private fun persistWallpaperCopy(context: Context, uri: Uri): Boolean {
+    val rawTemp = File(context.filesDir, "bg_image.raw.tmp")
+    val jpgTemp = File(context.filesDir, "bg_image.import.jpg")
+    val target = File(context.filesDir, "bg_image.jpg")
+    return runCatching {
+        // Baca stream dari ContentResolver hanya SEKALI agar aman untuk semua Photo Picker / DocumentProvider
+        val input = requireNotNull(context.contentResolver.openInputStream(uri))
+        input.use { stream ->
+            rawTemp.outputStream().use { out ->
+                val copied = stream.copyTo(out)
+                require(copied > 0L)
+            }
+        }
+
+        // Coba konversi & perkecil ke JPEG <= 1920px agar ringan di RAM
+        val reencoded = runCatching {
+            val bitmap: Bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val source = ImageDecoder.createSource(rawTemp)
+                ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    val w = info.size.width
+                    val h = info.size.height
+                    val longest = max(w, h)
+                    if (longest > 1920) {
+                        val scale = 1920f / longest.toFloat()
+                        decoder.setTargetSize(
+                            (w * scale).toInt().coerceAtLeast(1),
+                            (h * scale).toInt().coerceAtLeast(1)
+                        )
+                    }
+                }
+            } else {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(rawTemp.absolutePath, bounds)
+                require(bounds.outWidth > 0 && bounds.outHeight > 0)
+                var sample = 1
+                while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1920) sample *= 2
+                val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+                requireNotNull(BitmapFactory.decodeFile(rawTemp.absolutePath, opts))
+            }
+            try {
+                jpgTemp.outputStream().use { require(bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it)) }
+            } finally {
+                bitmap.recycle()
+            }
+        }.isSuccess
+
+        val finalSource = if (reencoded && jpgTemp.exists() && jpgTemp.length() > 0L) jpgTemp else rawTemp
+        if (!finalSource.renameTo(target)) {
+            finalSource.copyTo(target, overwrite = true)
+        }
+        rawTemp.delete()
+        jpgTemp.delete()
+        target.exists() && target.length() > 0L
+    }.onFailure {
+        rawTemp.delete()
+        jpgTemp.delete()
+    }.isSuccess
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Destination<RootGraph>
 @Composable
@@ -69,200 +131,256 @@ fun AppearanceScreen(navigator: DestinationsNavigator, viewModelGlobal: ViewMode
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
-    val systemDark = isSystemInDarkTheme()
-    val dynamicAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val dynamicInUse = settings.isDynamicColorEnabled && dynamicAvailable
-    val currentColor = hexToColor(settings.customPrimaryColorHex)
-    var showColorPicker by remember { mutableStateOf(false) }
+    val appearanceRepo = remember(context) { AppearanceRepository.getInstance(context) }
+    val appearanceConfig = LocalAppearanceConfig.current
+    val themePalette = LocalThemePalette.current
+
     var showBgColorPicker by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
     val imageFailed = stringResource(R.string.grim_tactical_image_failed)
 
-    val importImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch {
-            val imported = withContext(Dispatchers.IO) {
-                val temp = File(context.filesDir, "bg_image.import.jpg")
-                runCatching {
-                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    requireNotNull(context.contentResolver.openInputStream(uri)).use {
-                        BitmapFactory.decodeStream(it, null, bounds)
-                    }
-                    require(bounds.outWidth > 0 && bounds.outHeight > 0)
-                    var sample = 1
-                    while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1600) sample *= 2
-                    val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-                    val bitmap = requireNotNull(context.contentResolver.openInputStream(uri)).use {
-                        requireNotNull(BitmapFactory.decodeStream(it, null, opts))
-                    }
-                    try {
-                        temp.outputStream().use { require(bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it)) }
-                    } finally { bitmap.recycle() }
-                    val target = File(context.filesDir, "bg_image.jpg")
-                    if (!temp.renameTo(target)) { temp.copyTo(target, overwrite = true); temp.delete() }
-                }.onFailure { temp.delete() }.isSuccess
+    val onImagePicked: (Uri?) -> Unit = { uri ->
+        if (uri != null) {
+            // Jaga izin URI persisten (SAF / Photo Picker) agar gambar tetap ada saat aplikasi ditutup
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
             }
-            if (imported) settings.changeBackgroundImage(true) else snackbar.showSnackbar(imageFailed)
+
+            // Segera simpan URI ke AppearanceRepository agar lapisan wallpaper langsung aktif
+            appearanceRepo.setWallpaperUri(uri.toString())
+
+            scope.launch {
+                val copied = withContext(Dispatchers.IO) {
+                    persistWallpaperCopy(context, uri)
+                }
+                if (copied) {
+                    settings.changeBackgroundImage(true)
+                } else {
+                    // Tetap aktifkan bila URI langsung bisa dibaca Coil, atau tampilkan pesan jika gagal
+                    val uriReadable = withContext(Dispatchers.IO) {
+                        runCatching {
+                            context.contentResolver.openInputStream(uri)?.use { true } ?: false
+                        }.getOrDefault(false)
+                    }
+                    if (uriReadable) {
+                        settings.changeBackgroundImage(true)
+                    } else {
+                        appearanceRepo.clearWallpaper()
+                        settings.changeBackgroundImage(false)
+                        snackbar.showSnackbar(imageFailed)
+                    }
+                }
+            }
         }
     }
+
+    // Menu pemilihan gambar latar yang sudah ada di aplikasi GrimFox (PickVisualMedia + fallback GetContent)
+    val importImage = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+        onResult = onImagePicked
+    )
+    val fallbackImagePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent(),
+        onResult = onImagePicked
+    )
+
     val chooseImage: () -> Unit = {
-        importImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        val launched = runCatching {
+            importImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }.isSuccess
+        if (!launched) {
+            runCatching { fallbackImagePicker.launch("image/*") }
+        }
     }
 
+    val clearWallpaper: () -> Unit = {
+        appearanceRepo.clearWallpaper()
+        settings.changeBackgroundImage(false)
+        scope.launch(Dispatchers.IO) { File(context.filesDir, "bg_image.jpg").delete() }
+    }
+
+    val hasWallpaperActive = !appearanceConfig.wallpaperUri.isNullOrBlank() || settings.isBackgroundImageEnabled
+
     Scaffold(
+        containerColor = if (hasWallpaperActive) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
-            TacticalPageHeader(stringResource(R.string.appearance).uppercase(), "PENGATURAN / VISUAL",
+            TacticalPageHeader(
+                stringResource(R.string.appearance).uppercase(),
+                "PENGATURAN / VISUAL",
                 onBack = { navigator.popBackStack() },
-                actions = { Icon(Icons.Outlined.Palette, null, tint = colors.primary, modifier = Modifier.padding(8.dp)) })
+                actions = {
+                    Icon(
+                        Icons.Outlined.Palette,
+                        null,
+                        tint = colors.primary,
+                        modifier = Modifier.padding(8.dp)
+                    )
+                }
+            )
         },
         snackbarHost = { AxSnackBarHost(snackbar) }
     ) { padding ->
         GrimAdaptiveWidth(maxWidth = 720.dp) { side ->
-            Column(
-                Modifier.fillMaxSize().tacticalTexture().verticalScroll(rememberScrollState())
-                    .padding(start = side, end = side,
-                        top = padding.calculateTopPadding() + 6.dp,
-                        bottom = padding.calculateBottomPadding() + LocalFloatingBarInset.current + 20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                ThemeToggleTile(
-                    icon = Icons.Outlined.Brightness6,
-                    title = stringResource(R.string.auto_theme),
-                    subtitle = stringResource(R.string.auto_theme_desc),
-                    checked = settings.getAppThemeId == 0,
-                    onCheckedChange = { settings.setAppTheme(if (it) 0 else if (systemDark) 1 else 2) }
-                )
-                TacticalEyebrow(stringResource(R.string.grim_tactical_theme_presets), trailing = "03 PRESET")
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    val titles = listOf(R.string.grim_tactical_theme_system,
-                        R.string.grim_tactical_theme_dark, R.string.grim_tactical_theme_light)
-                    titles.forEachIndexed { id, title ->
-                        ThemePreset(
-                            title = stringResource(title), mode = id, selected = settings.getAppThemeId == id,
-                            modifier = Modifier.weight(1f), onSelect = { settings.setAppTheme(id) }
-                        )
-                    }
-                }
-                ThemeToggleTile(
-                    icon = Icons.Outlined.Palette,
-                    title = stringResource(R.string.dynamic_color),
-                    subtitle = stringResource(if (dynamicAvailable) R.string.dynamic_color_desc else R.string.grim_tactical_dynamic_requires),
-                    checked = dynamicInUse, enabled = dynamicAvailable,
-                    onCheckedChange = settings::setDynamicColor
-                )
-                GrimfoxCard(onClick = { showColorPicker = true }, enabled = !dynamicInUse) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.color_palette), style = MaterialTheme.typography.titleSmall,
-                                modifier = Modifier.weight(1f))
-                            Icon(Icons.Outlined.Tune, null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                        }
-                        Row(Modifier.fillMaxWidth()) {
-                            listOf("#D89660", "#BD8089", "#A296C8", "#77B2C1", "#86A894", "#D3C7A5").forEach { hex ->
-                                AccentSwatch(hexToColor(hex), currentColor.toArgb() == hexToColor(hex).toArgb(),
-                                    enabled = !dynamicInUse,
-                                    description = stringResource(R.string.grim_tactical_accent_option, hex),
-                                    modifier = Modifier.weight(1f),
-                                    onSelect = { settings.setCustomPrimaryColor(hex) })
+            AppearanceSettingsScreen(
+                repo = appearanceRepo,
+                config = appearanceConfig,
+                palette = themePalette,
+                onOpenYourExistingImagePicker = chooseImage,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .tacticalTexture(),
+                hasWallpaperOverride = settings.isBackgroundImageEnabled,
+                onClearWallpaper = clearWallpaper,
+                contentPadding = PaddingValues(
+                    start = side,
+                    end = side,
+                    top = padding.calculateTopPadding() + 6.dp,
+                    bottom = padding.calculateBottomPadding() + LocalFloatingBarInset.current + 24.dp
+                ),
+                footerContent = {
+                    // Kartu pratinjau warna latar & gambar latar bawaan GrimFox
+                    item {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Min),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            GrimfoxCard(
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                                onClick = { showBgColorPicker = true }
+                            ) {
+                                Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    val bg = if (settings.customBackgroundColorHex.isBlank()) themePalette.pageBg
+                                        else hexToColor(settings.customBackgroundColorHex)
+                                    Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.CenterStart) {
+                                        Box(
+                                            Modifier
+                                                .size(42.dp)
+                                                .clip(AxPanelShape)
+                                                .background(bg)
+                                                .border(2.dp, colors.outline, AxPanelShape)
+                                        )
+                                        Box(
+                                            Modifier
+                                                .padding(start = 26.dp, top = 9.dp)
+                                                .size(34.dp)
+                                                .clip(AxPanelShape)
+                                                .background(colors.surfaceContainerHighest)
+                                                .border(2.dp, colors.outline, AxPanelShape)
+                                        )
+                                    }
+                                    Text(stringResource(R.string.background_color), style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        if (settings.customBackgroundColorHex.isBlank()) stringResource(R.string.system_default)
+                                        else settings.customBackgroundColorHex,
+                                        fontFamily = GrimMono,
+                                        fontSize = 9.sp,
+                                        color = colors.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            GrimfoxCard(
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                                onClick = chooseImage
+                            ) {
+                                Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    if (hasWallpaperActive) {
+                                        val localFile = File(context.filesDir, "bg_image.jpg").takeIf { it.exists() }
+                                        val previewData: Any? = appearanceConfig.wallpaperUri
+                                            ?.takeIf { it.isNotBlank() }
+                                            ?.let { raw ->
+                                                val parsed = Uri.parse(raw)
+                                                if (parsed.scheme == "file" && !parsed.path.isNullOrBlank()) File(parsed.path!!) else parsed
+                                            }
+                                            ?: localFile
+                                        val request = remember(appearanceConfig.wallpaperUri, settings.backgroundImageVersion, localFile?.lastModified()) {
+                                            ImageRequest.Builder(context)
+                                                .data(previewData)
+                                                .memoryCacheKey("background-preview-${settings.backgroundImageVersion}-${appearanceConfig.wallpaperUri}-${localFile?.lastModified() ?: 0L}")
+                                                .diskCacheKey("background-preview-${settings.backgroundImageVersion}-${appearanceConfig.wallpaperUri}-${localFile?.lastModified() ?: 0L}")
+                                                .allowHardware(false)
+                                                .build()
+                                        }
+                                        AsyncImage(
+                                            request,
+                                            null,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(52.dp)
+                                                .clip(AxPanelShape)
+                                        )
+                                    } else {
+                                        BackgroundIllustration(Modifier.fillMaxWidth().height(52.dp))
+                                    }
+                                    Text(stringResource(R.string.background_image), style = MaterialTheme.typography.titleSmall)
+                                    if (hasWallpaperActive) {
+                                        TextButton(
+                                            onClick = clearWallpaper,
+                                            contentPadding = PaddingValues(0.dp)
+                                        ) {
+                                            Text(
+                                                stringResource(R.string.background_image_remove),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = colors.error
+                                            )
+                                        }
+                                    } else {
+                                        Text(
+                                            stringResource(R.string.background_image_off),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colors.onSurfaceVariant
+                                        )
+                                    }
+                                }
                             }
                         }
-                        Text(if (dynamicInUse) stringResource(R.string.palette_overridden_by_dynamic)
-                            else settings.customPrimaryColorHex.uppercase(),
-                            fontFamily = GrimMono, fontSize = 10.sp, color = colors.onSurfaceVariant)
                     }
-                }
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GrimfoxCard(Modifier.weight(1f).fillMaxHeight(), onClick = { showBgColorPicker = true }) {
-                        Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            val bg = if (settings.customBackgroundColorHex.isBlank()) colors.background
-                                else hexToColor(settings.customBackgroundColorHex)
-                            Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.CenterStart) {
-                                Box(Modifier.size(42.dp).clip(AxPanelShape).background(bg)
-                                    .border(2.dp, colors.outline, AxPanelShape))
-                                Box(Modifier.padding(start = 26.dp, top = 9.dp).size(34.dp).clip(AxPanelShape)
-                                    .background(colors.surfaceContainerHighest)
-                                    .border(2.dp, colors.outline, AxPanelShape))
+
+                    // Pengaturan Bahasa bawaan tetap dipertahankan
+                    item {
+                        val locale = remember { LocaleHelper.getCurrentAppLocale(context) }
+                        GrimfoxCard(onClick = { showLanguageSheet = true }) {
+                            Row(
+                                Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(Icons.Outlined.Translate, null, tint = colors.primary)
+                                Column(Modifier.weight(1f)) {
+                                    Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        locale?.let { it.getDisplayName(it).replaceFirstChar { c -> c.titlecase(it) } }
+                                            ?: stringResource(R.string.system_default),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.onSurfaceVariant
+                                    )
+                                }
+                                Icon(Icons.Outlined.NorthEast, null, modifier = Modifier.size(18.dp))
                             }
-                            Text(stringResource(R.string.background_color), style = MaterialTheme.typography.titleSmall)
-                            Text(if (settings.customBackgroundColorHex.isBlank()) stringResource(R.string.system_default)
-                                else settings.customBackgroundColorHex, fontFamily = GrimMono, fontSize = 9.sp,
-                                color = colors.onSurfaceVariant)
-                        }
-                    }
-                    GrimfoxCard(Modifier.weight(1f).fillMaxHeight(), onClick = chooseImage) {
-                        Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            if (settings.isBackgroundImageEnabled) {
-                                val request = remember(settings.backgroundImageVersion) {
-                                    ImageRequest.Builder(context).data(File(context.filesDir, "bg_image.jpg"))
-                                        .memoryCacheKey("background-preview-${settings.backgroundImageVersion}")
-                                        .diskCacheKey("background-preview-${settings.backgroundImageVersion}").build()
-                                }
-                                AsyncImage(request, null, contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxWidth().height(52.dp).clip(AxPanelShape))
-                            } else BackgroundIllustration(Modifier.fillMaxWidth().height(52.dp))
-                            Text(stringResource(R.string.background_image), style = MaterialTheme.typography.titleSmall)
-                            if (settings.isBackgroundImageEnabled) {
-                                TextButton(onClick = {
-                                    settings.changeBackgroundImage(false)
-                                    scope.launch(Dispatchers.IO) { File(context.filesDir, "bg_image.jpg").delete() }
-                                }, contentPadding = PaddingValues(0.dp)) {
-                                    Text(stringResource(R.string.background_image_remove),
-                                        style = MaterialTheme.typography.labelSmall, color = colors.error)
-                                }
-                            } else Text(stringResource(R.string.background_image_off),
-                                style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                         }
                     }
                 }
-                // Language remains available; the new visual layout does not remove settings.
-                val locale = remember { LocaleHelper.getCurrentAppLocale(context) }
-                GrimfoxCard(onClick = { showLanguageSheet = true }) {
-                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Icon(Icons.Outlined.Translate, null, tint = colors.primary)
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.titleSmall)
-                            Text(locale?.let { it.getDisplayName(it).replaceFirstChar { c -> c.titlecase(it) } }
-                                ?: stringResource(R.string.system_default), style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant)
-                        }
-                        Icon(Icons.Outlined.NorthEast, null, modifier = Modifier.size(18.dp))
-                    }
-                }
-            }
+            )
         }
     }
+
     if (showLanguageSheet) LanguageSheet { showLanguageSheet = false }
     if (showBgColorPicker) PaletteDialog(
         initialColor = if (settings.customBackgroundColorHex.isNotBlank())
-            hexToColor(settings.customBackgroundColorHex) else colors.background,
+            hexToColor(settings.customBackgroundColorHex) else themePalette.pageBg,
         onDismiss = { showBgColorPicker = false },
         onConfirm = { settings.setCustomBackgroundColor(it); showBgColorPicker = false },
         onReset = { settings.removeCustomBackgroundColor(); showBgColorPicker = false }
     )
-    if (showColorPicker) PaletteDialog(
-        initialColor = currentColor,
-        onDismiss = { showColorPicker = false },
-        onConfirm = { settings.setCustomPrimaryColor(it); showColorPicker = false },
-        onReset = { settings.removeCustomPrimaryColor(); showColorPicker = false }
-    )
-}
-
-@Composable
-private fun ThemeToggleTile(icon: ImageVector, title: String, subtitle: String,
-    checked: Boolean, enabled: Boolean = true, onCheckedChange: (Boolean) -> Unit) {
-    GrimfoxCard(onClick = { onCheckedChange(!checked) }, enabled = enabled) {
-        Row(Modifier.padding(horizontal = 13.dp, vertical = 10.dp).alpha(if (enabled) 1f else .6f),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 3.dp))
-            }
-            Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled,
-                colors = grimSwitchColors(), modifier = Modifier.semantics { contentDescription = title })
-        }
-    }
 }
 
 @Composable
@@ -296,20 +414,6 @@ internal fun ThemePreset(title: String, mode: Int, selected: Boolean, modifier: 
             }
             Text(title, fontSize = 10.sp, lineHeight = 14.sp,
                 color = if (selected) colors.primary else colors.onSurfaceVariant, maxLines = 2)
-        }
-    }
-}
-
-@Composable
-private fun AccentSwatch(color: Color, selected: Boolean, enabled: Boolean, description: String,
-    modifier: Modifier = Modifier, onSelect: () -> Unit) {
-    Box(modifier.height(48.dp).selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect)
-        .semantics { contentDescription = description }.alpha(if (enabled) 1f else .4f),
-        contentAlignment = Alignment.Center) {
-        if (selected) Box(Modifier.size(37.dp).grimGlow(CircleShape, 1f).border(2.dp, MaterialTheme.colorScheme.primary, CircleShape))
-        Box(Modifier.size(28.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
-            if (selected) Icon(Icons.Outlined.Check, null, Modifier.size(16.dp),
-                tint = if (color.luminance() > .35f) Color(0xFF1A1510) else Color.White)
         }
     }
 }
