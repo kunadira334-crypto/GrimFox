@@ -203,11 +203,15 @@ class ActivateViewModel : ViewModel() {
     /**
      * Stops the server from the power menu. With the stop-plugins setting on, the plugins are
      * stopped first, in [log] and cancellable, which leaves the death watchdog nothing to do.
+     * The stop is recorded as deliberate first: without that, the binder-dead listener and the
+     * heartbeat read the death as a crash and silently revive the server the user just
+     * switched off.
      */
     suspend fun shutdownServer(log: ActionLog): Boolean = withContext(Dispatchers.IO) {
         if (readStopPluginsFlag() && !GrimfoxPluginService.stopAllPlugins(log::out, log::err)) {
             return@withContext false
         }
+        GrimfoxSettings.setServerStoppedByUser(true)
         log.setCancellable(false)
         log.out("- Stopping the server\n")
         Grimfox.destroy()
@@ -226,6 +230,8 @@ class ActivateViewModel : ViewModel() {
         if (readStopPluginsFlag() && !GrimfoxPluginService.stopAllPlugins(log::out, log::err)) {
             return@withContext false
         }
+        // A restart is a deliberate start: any earlier deliberate stop no longer applies.
+        GrimfoxSettings.setServerStoppedByUser(false)
 
         log.setCancellable(false)
         val old = Grimfox.getBinder()
@@ -426,6 +432,8 @@ class ActivateViewModel : ViewModel() {
      */
     private fun trySilentRevive(reason: String, onFailed: () -> Unit = {}): Boolean {
         if (reviveJob?.isActive == true) return true
+        // A stop the user asked for is not a death to undo.
+        if (GrimfoxSettings.getServerStoppedByUser()) return false
         if (!GrimfoxSettings.getAutoRevive()) return false
         val now = SystemClock.uptimeMillis()
         if (consecutiveReviveFailures >= 3) {
@@ -549,8 +557,11 @@ class ActivateViewModel : ViewModel() {
             // A dead server used to mean the user had to activate again. Revive it silently
             // over whichever channel is open, and keep the card's state while the heartbeat
             // keeps retrying: the phone being on must never end in a manual activation. Only
-            // when revive is turned off is the death shown as it happens.
-            if (!trySilentRevive("died") && !GrimfoxSettings.getAutoRevive()) {
+            // when revive is turned off is the death shown as it happens — and a stop the user
+            // asked for is always shown, never revived.
+            if (!trySilentRevive("died") &&
+                (!GrimfoxSettings.getAutoRevive() || GrimfoxSettings.getServerStoppedByUser())
+            ) {
                 trySend(ActivateStatus.Disable)
             }
         }
@@ -690,6 +701,7 @@ class ActivateViewModel : ViewModel() {
         runCatching {
             if (tryActivate) return@withContext ACTIVATE_PROCESS
             setTryToActivate(true)
+            GrimfoxSettings.setServerStoppedByUser(false)
 
             ActivationLog.info("Requesting root access…")
             if (!Shell.getShell().isRoot) {
@@ -741,6 +753,7 @@ class ActivateViewModel : ViewModel() {
     ): AdbStateInfo = withContext(Dispatchers.IO) {
         if (tryActivate) return@withContext AdbStateInfo.Process("Trying to activate")
         setTryToActivate(true)
+        GrimfoxSettings.setServerStoppedByUser(false)
         resetStatus()
 
         // An app can't switch Wi-Fi on, so the user does, in Wi-Fi settings; the attempt goes on
@@ -781,6 +794,7 @@ class ActivateViewModel : ViewModel() {
     ): AdbStateInfo = withContext(Dispatchers.IO) {
         if (tryActivate) return@withContext AdbStateInfo.Process("Trying to activate")
         setTryToActivate(true)
+        GrimfoxSettings.setServerStoppedByUser(false)
         try {
             resetStatus()
 

@@ -27,7 +27,7 @@ diunggah ke release terbaru.
 
 ## Identitas teknis
 
-- Versi: **3.2.4**, versionCode **32400**.
+- Versi: **3.2.6**, versionCode **32600**.
 - Package ID: **`com.grimfox.manager`**.
 - Minimum Android 8 / API 26; compile/target SDK 37.
 - Java 21, Gradle Wrapper 8.13, Build Tools 36.0.0, NDK r29 `29.0.14206865`.
@@ -94,8 +94,8 @@ Android tidak menerima pemasangan menimpa aplikasi yang ditandatangani kunci ber
 
 1. Edit hanya versi di `grimfox.properties`:
    ```properties
-   app.versionName=3.2.5
-   app.versionCode=32500
+   app.versionName=3.2.7
+   app.versionCode=32700
    update.githubRepo=
    ```
 2. Jalankan `./tools/check.sh` (memerlukan Python 3 untuk audit identifier). Bila UI berubah,
@@ -115,7 +115,7 @@ Kalau repo ini dipindahkan, ubah `update.githubRepo` lalu build ulang. Nama aset
 yang dikenali:
 
 ```
-GrimFox_v3.2.5_32500-release.apk
+GrimFox_v3.2.7_32700-release.apk
 ```
 
 Selector juga mendukung akhiran ABI `-arm64-v8a`, `-armeabi-v7a`, `-x86_64`, atau `-universal`.

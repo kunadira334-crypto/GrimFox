@@ -15,6 +15,7 @@ object GrimfoxSettings {
 
     const val TCP_MODE = "tcp_mode"
     private const val AUTO_REVIVE = "auto_revive_server"
+    private const val SERVER_STOPPED_BY_USER = "server_stopped_by_user"
     const val TCP_PORT = "tcp_port"
     const val LAUNCH_MODE = "mode"
     const val ENABLE_DYNAMIC_COLOR = "enable_dynamic_color"
@@ -75,6 +76,17 @@ object GrimfoxSettings {
     fun getAutoRevive(): Boolean = getPreferences().getBoolean(AUTO_REVIVE, true)
 
     fun setAutoRevive(enabled: Boolean) = getPreferences().edit().putBoolean(AUTO_REVIVE, enabled).apply()
+
+    /**
+     * The user stopped the server on purpose (the power menu's Shutdown). Auto-revive must not
+     * undo that: a deliberate stop is not a crash. Set by shutdown, cleared by any deliberate
+     * start (manual activation, restart, start on boot). Persisted, so it also survives the
+     * manager process being restarted while the server is down.
+     */
+    fun getServerStoppedByUser(): Boolean = getPreferences().getBoolean(SERVER_STOPPED_BY_USER, false)
+
+    fun setServerStoppedByUser(stopped: Boolean) =
+        getPreferences().edit().putBoolean(SERVER_STOPPED_BY_USER, stopped).apply()
 
     @JvmStatic
     fun setTcpMode(enable: Boolean) {

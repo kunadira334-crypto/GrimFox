@@ -26,7 +26,11 @@ import com.grimfox.manager.ui.navigation.GrimNavMode
 import com.grimfox.manager.ui.navigation.GrimSideNavigation
 import com.grimfox.manager.ui.navigation.grimNavModeFor
 import androidx.compose.animation.core.EaseInCubic
+import androidx.compose.animation.core.EaseOutBack
+import androidx.compose.animation.core.EaseOutBounce
 import androidx.compose.animation.core.EaseOutCubic
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -361,7 +365,22 @@ class GrimfoxActivity : ComponentActivity() {
                                         val targetIndex = BottomBarDestination.entries.find { it.direction.route == targetState.destination.route }?.ordinal ?: -1
 
                                         if (initialIndex != -1 && targetIndex != -1) {
+                                            val dir = if (targetIndex > initialIndex) 1 else -1
                                             when (currentMotionId) {
+                                                MenuMotionId.GRAVITY_DROP ->
+                                                    slideInVertically(tween(420, easing = EaseOutBounce)) { -it / 14 } + fadeIn(tween(240))
+                                                MenuMotionId.LIQUID_SLINGSHOT ->
+                                                    slideInHorizontally(tween(430, easing = EaseOutBack)) { dir * it / 5 } +
+                                                            fadeIn(tween(260))
+                                                MenuMotionId.MAGNETIC_SPRING ->
+                                                    slideInHorizontally(
+                                                        spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
+                                                    ) { dir * it / 7 } + fadeIn(tween(220))
+                                                MenuMotionId.JELLY_WOBBLE ->
+                                                    scaleIn(
+                                                        spring(dampingRatio = 0.42f, stiffness = Spring.StiffnessMediumLow),
+                                                        initialScale = 0.90f
+                                                    ) + fadeIn(tween(240))
                                                 MenuMotionId.PORTAL_WARP ->
                                                     scaleIn(tween(320), initialScale = 0.88f) + fadeIn(tween(260))
                                                 MenuMotionId.STAGGER_UNBLUR ->
@@ -370,11 +389,6 @@ class GrimfoxActivity : ComponentActivity() {
                                                     scaleIn(tween(320, easing = EaseOutCubic), initialScale = 0.92f) + fadeIn(tween(260))
                                                 MenuMotionId.LEVITATE_ARC ->
                                                     slideInVertically(tween(340, easing = EaseOutCubic)) { -it / 16 } + fadeIn(tween(280))
-                                                else -> {
-                                                    val dir = if (targetIndex > initialIndex) 1 else -1
-                                                    slideInHorizontally(tween(340, easing = EaseOutCubic)) { dir * it / 10 } +
-                                                            fadeIn(tween(300, easing = EaseOutCubic))
-                                                }
                                             }
                                         } else {
                                             // Into a detail page: rise and fade.
@@ -389,7 +403,17 @@ class GrimfoxActivity : ComponentActivity() {
                                         val targetIndex = BottomBarDestination.entries.find { it.direction.route == targetState.destination.route }?.ordinal ?: -1
 
                                         if (initialIndex != -1 && targetIndex != -1) {
+                                            val dir = if (targetIndex > initialIndex) -1 else 1
                                             when (currentMotionId) {
+                                                MenuMotionId.GRAVITY_DROP ->
+                                                    slideOutVertically(tween(240, easing = EaseInCubic)) { it / 14 } + fadeOut(tween(180))
+                                                MenuMotionId.LIQUID_SLINGSHOT ->
+                                                    slideOutHorizontally(tween(260, easing = EaseInCubic)) { dir * it / 5 } +
+                                                            fadeOut(tween(180))
+                                                MenuMotionId.MAGNETIC_SPRING ->
+                                                    fadeOut(tween(160))
+                                                MenuMotionId.JELLY_WOBBLE ->
+                                                    scaleOut(tween(200), targetScale = 0.94f) + fadeOut(tween(180))
                                                 MenuMotionId.PORTAL_WARP ->
                                                     scaleOut(tween(220), targetScale = 1.06f) + fadeOut(tween(200))
                                                 MenuMotionId.STAGGER_UNBLUR ->
@@ -398,14 +422,83 @@ class GrimfoxActivity : ComponentActivity() {
                                                     scaleOut(tween(220), targetScale = 0.92f) + fadeOut(tween(180))
                                                 MenuMotionId.LEVITATE_ARC ->
                                                     fadeOut(tween(180))
-                                                else -> {
-                                                    val dir = if (targetIndex > initialIndex) -1 else 1
-                                                    slideOutHorizontally(tween(240, easing = EaseInCubic)) { dir * it / 10 } +
-                                                            fadeOut(tween(200, easing = EaseInCubic))
-                                                }
                                             }
                                         } else {
                                             fadeOut(tween(200, easing = EaseInCubic))
+                                        }
+                                    }
+
+                                // Back navigation mirrors the forward one: on a pop the initial and
+                                // target swap places, so the same direction formulas slide the pages
+                                // the other way instead of replaying the forward animation.
+                                override val popEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition
+                                    get() = {
+                                        val initialIndex = BottomBarDestination.entries.find { it.direction.route == initialState.destination.route }?.ordinal ?: -1
+                                        val targetIndex = BottomBarDestination.entries.find { it.direction.route == targetState.destination.route }?.ordinal ?: -1
+
+                                        if (initialIndex != -1 && targetIndex != -1) {
+                                            val dir = if (targetIndex > initialIndex) 1 else -1
+                                            when (currentMotionId) {
+                                                MenuMotionId.GRAVITY_DROP ->
+                                                    slideInVertically(tween(420, easing = EaseOutBounce)) { -it / 14 } + fadeIn(tween(240))
+                                                MenuMotionId.LIQUID_SLINGSHOT ->
+                                                    slideInHorizontally(tween(430, easing = EaseOutBack)) { dir * it / 5 } +
+                                                            fadeIn(tween(260))
+                                                MenuMotionId.MAGNETIC_SPRING ->
+                                                    slideInHorizontally(
+                                                        spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
+                                                    ) { dir * it / 7 } + fadeIn(tween(220))
+                                                MenuMotionId.JELLY_WOBBLE ->
+                                                    scaleIn(
+                                                        spring(dampingRatio = 0.42f, stiffness = Spring.StiffnessMediumLow),
+                                                        initialScale = 0.90f
+                                                    ) + fadeIn(tween(240))
+                                                MenuMotionId.PORTAL_WARP ->
+                                                    scaleIn(tween(320), initialScale = 0.88f) + fadeIn(tween(260))
+                                                MenuMotionId.STAGGER_UNBLUR ->
+                                                    slideInVertically(tween(340, easing = EaseOutCubic)) { 28 } + fadeIn(tween(340))
+                                                MenuMotionId.FLIP_3D ->
+                                                    scaleIn(tween(320, easing = EaseOutCubic), initialScale = 0.92f) + fadeIn(tween(260))
+                                                MenuMotionId.LEVITATE_ARC ->
+                                                    slideInVertically(tween(340, easing = EaseOutCubic)) { -it / 16 } + fadeIn(tween(280))
+                                            }
+                                        } else {
+                                            // Back to a page underneath: it simply reappears.
+                                            fadeIn(tween(220))
+                                        }
+                                    }
+
+                                override val popExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition
+                                    get() = {
+                                        val initialIndex = BottomBarDestination.entries.find { it.direction.route == initialState.destination.route }?.ordinal ?: -1
+                                        val targetIndex = BottomBarDestination.entries.find { it.direction.route == targetState.destination.route }?.ordinal ?: -1
+
+                                        if (initialIndex != -1 && targetIndex != -1) {
+                                            val dir = if (targetIndex > initialIndex) -1 else 1
+                                            when (currentMotionId) {
+                                                MenuMotionId.GRAVITY_DROP ->
+                                                    slideOutVertically(tween(240, easing = EaseInCubic)) { it / 14 } + fadeOut(tween(180))
+                                                MenuMotionId.LIQUID_SLINGSHOT ->
+                                                    slideOutHorizontally(tween(260, easing = EaseInCubic)) { dir * it / 5 } +
+                                                            fadeOut(tween(180))
+                                                MenuMotionId.MAGNETIC_SPRING ->
+                                                    fadeOut(tween(160))
+                                                MenuMotionId.JELLY_WOBBLE ->
+                                                    scaleOut(tween(200), targetScale = 0.94f) + fadeOut(tween(180))
+                                                MenuMotionId.PORTAL_WARP ->
+                                                    scaleOut(tween(220), targetScale = 1.06f) + fadeOut(tween(200))
+                                                MenuMotionId.STAGGER_UNBLUR ->
+                                                    fadeOut(tween(180))
+                                                MenuMotionId.FLIP_3D ->
+                                                    scaleOut(tween(220), targetScale = 0.92f) + fadeOut(tween(180))
+                                                MenuMotionId.LEVITATE_ARC ->
+                                                    fadeOut(tween(180))
+                                            }
+                                        } else {
+                                            // Leaving a detail page backwards: sink back down, the
+                                            // reverse of the rise that brought it in.
+                                            slideOutVertically(tween(260, easing = EaseInCubic)) { it / 22 } +
+                                                    fadeOut(tween(200, easing = EaseInCubic))
                                         }
                                     }
                             }

@@ -34,6 +34,10 @@ class BootCompleteReceiver : BroadcastReceiver() {
             return
         }
 
+        // Start on boot is its own deliberate start: it lifts a deliberate stop from before
+        // the reboot, so auto-revive works as usual for the server it brings up.
+        GrimfoxSettings.setServerStoppedByUser(false)
+
         if (context.packageManager.isSafeMode) {
             Log.d(TAG, "safeMode: ${context.packageManager.isSafeMode}")
             return
